@@ -99,7 +99,8 @@ export function validateRecipe(raw: unknown): { recipe: RecipeInput } | { error:
 	}
 	if (!steps.length) return { error: 'Add at least one step.' };
 	const tools = cleanTools((Array.isArray(r.tools) ? r.tools : []).filter((t) => typeof t === 'string'));
-	return { recipe: { name, kind: KINDS.find((k) => k === r.kind) ?? 'Main', serves, sourceUrl, ingredients, steps, ...(tools.length && { tools }) } };
+	const image = str(r.image, 2000);
+	return { recipe: { name, kind: KINDS.find((k) => k === r.kind) ?? 'Main', serves, sourceUrl, ingredients, steps, ...(tools.length && { tools }), ...(image && isWebUrl(image) && { image }) } };
 }
 
 export function isWebUrl(text: string): boolean {

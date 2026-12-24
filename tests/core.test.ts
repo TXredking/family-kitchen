@@ -118,6 +118,12 @@ describe('reading recipes', () => {
 		expect(sub.ingredients.map((i) => [i.name, i.section])).toEqual([['ground chicken', 'Meatballs'], ['broth', 'Broth']]);
 		expect(sub.steps.map((x) => x.text)).toEqual(['Simmer 10 minutes.']);
 	});
+	it('finds the page picture: the sharing image, else schema.org image', () => {
+		const ld = (image: string) => `<script type="application/ld+json">{"@type":"Recipe","name":"A","image":${image},"recipeIngredient":["1 egg"],"recipeInstructions":"Boil it."}</script>`;
+		expect(parseHtml(ld('["/img/a.jpg","https://cdn.example.com/b.jpg"]'), 'https://example.com/r')!.image).toBe('https://example.com/img/a.jpg');
+		expect(parseHtml(ld('{"@type":"ImageObject","url":"https://cdn.example.com/c.webp"}'))!.image).toBe('https://cdn.example.com/c.webp');
+		expect(parseHtml(`<meta property="og:image" content="https://cdn.example.com/og.jpg">${ld('"javascript:alert(1)"')}`)!.image).toBe('https://cdn.example.com/og.jpg');
+	});
 	it('reads pasted text', () => {
 		const r = parseText('Cornbread\nServings: 8\nIngredients\n1x 2x 3x\n2 large eggs\nInstructions\n1. Heat the oven.\nBake 20 minutes.\nNotes\nGood with chili.');
 		expect([r.name, r.serves, r.ingredients.length, r.steps.length]).toEqual(['Cornbread', 8, 1, 2]);
@@ -145,6 +151,11 @@ describe('tools', () => {
 
 describe('validation', () => {
 	it('accepts every sample', () => SAMPLES.forEach((r) => expect(validateRecipe(r)).toHaveProperty('recipe')));
+	it('keeps a web picture link and drops anything else', () => {
+		const base = { name: 'x', serves: 2, ingredients: [{ name: 'egg', qty: 1 }], steps: [{ text: 'a', minutes: 1 }] };
+		expect((validateRecipe({ ...base, image: 'https://cdn.example.com/a.jpg' }) as { recipe: { image?: string } }).recipe.image).toBe('https://cdn.example.com/a.jpg');
+		expect((validateRecipe({ ...base, image: 'file:///etc/passwd' }) as { recipe: object }).recipe).not.toHaveProperty('image');
+	});
 	it('keeps parts, and leaves them out when empty', () => {
 		const v = validateRecipe({ name: 'x', serves: 2, ingredients: [{ name: 'egg', qty: 1, section: ' Icing ' }, { name: 'milk', qty: 1, section: '' }], steps: [{ text: 'a', minutes: 1, section: 'Icing' }] }) as { recipe: { ingredients: object[]; steps: object[] } };
 		expect(v.recipe.ingredients).toEqual([{ qty: 1, unit: '', name: 'egg', section: 'Icing' }, { qty: 1, unit: '', name: 'milk' }]);

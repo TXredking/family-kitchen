@@ -12,7 +12,8 @@ export default defineConfig({
 			csp: {
 				directives: {
 					'default-src': ['self'],
-					'img-src': ['self', 'data:', 'blob:', 'https://www.themealdb.com'],
+					// https: shows a recipe page's picture on the check screen before it is downloaded.
+					'img-src': ['self', 'data:', 'blob:', 'https:'],
 					'style-src': ['self', 'unsafe-inline'],
 					'font-src': ['self', 'data:'],
 					'object-src': ['none'],

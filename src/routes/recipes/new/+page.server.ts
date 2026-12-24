@@ -6,6 +6,7 @@ import { db } from '#lib/server/db.ts';
 import { FetchError, fetchPage } from '#lib/server/fetch-page.ts';
 import { getMeal } from '#lib/server/mealdb.ts';
 import { findBySource, saveRecipe } from '#lib/server/recipes.ts';
+import { saveSitePhoto } from '#lib/server/site-photo.ts';
 
 /** ?url= reads a web page, ?mealdb= reads a search result. Nothing is stored until Save. */
 export const load = async ({ url }) => {
@@ -50,6 +51,9 @@ export const actions = {
 		}
 		const v = validateRecipe(raw);
 		if ('error' in v) return fail(400, { error: v.error });
-		redirect(303, `/recipes/${saveRecipe(db(), v.recipe, { by: locals.member!.id })}`);
+		const id = saveRecipe(db(), v.recipe, { by: locals.member!.id });
+		// The recipe is saved either way; a picture that will not download is skipped.
+		if (v.recipe.image) await saveSitePhoto(db(), id, v.recipe.image);
+		redirect(303, `/recipes/${id}`);
 	}
 };

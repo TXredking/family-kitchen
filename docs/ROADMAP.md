@@ -24,7 +24,8 @@ Built 2026-12-24:
 - Recipe parts ("For the icing") kept apart, read from WP Recipe Maker, Tasty Recipes and schema.org sections, or from headings in pasted text
 - Amounts edited as fractions (1/3, 1 1/2), not decimals; "2 and 1/4 cups" read as 2¼
 - Pages with no recipe data (Shopify blogs, Substack) read from the post's own text, marked as a guess; tracking tags removed from saved links
-- Tools a recipe needs, read on import (see Phase 3, item 6)
+- Tools a recipe needs, read on import (see Phase 3, item 6); recipes saved earlier got theirs from their own text once
+- The recipe page's photo, saved apart from the family's, with a button to fetch it for recipes saved earlier
 
 **Next: a photo of a cookbook page.** Approved for planning on 2026-12-24, as an exception to "no AI in regular use":
 

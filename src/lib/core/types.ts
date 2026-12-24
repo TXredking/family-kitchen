@@ -34,10 +34,14 @@ export interface RecipeInput {
 	steps: Step[];
 	/** Tools and devices it needs ("pressure cooker"). Missing or empty when none are known. */
 	tools?: string[];
+	/** On import only: the page's picture, to download on save. Never stored as a link. */
+	image?: string;
 }
 export interface Recipe extends RecipeInput {
 	id: number;
 	photo: string;
+	/** Saved from the page it was imported from. The family's own photo comes first. */
+	sourcePhoto: string;
 	art: string;
 }
 /** [multiplier of the original amount, unit or null to keep the original's, name] */

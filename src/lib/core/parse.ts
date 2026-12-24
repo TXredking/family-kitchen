@@ -144,6 +144,9 @@ export function parseHtml(html: string, sourceUrl = ''): RecipeInput | null {
 		const listed = arr(o.tool).map((t) => plain(typeof t === 'object' && t ? (t as Json).name ?? (t as Json).text : t));
 		const equipment = [...html.matchAll(/class=["'][^"']*\bwprm-recipe-equipment-name\b[^>]*>([\s\S]*?)<\/(?:div|span|a)>/gi)].map((m) => plain(m[1]));
 		withTools(out, [...listed, ...equipment]);
+		// The sharing image is usually the large hero photo; schema.org often lists a thumbnail first.
+		const image = ogImage(html, sourceUrl) || imageUrl(o.image, sourceUrl);
+		if (image) out.image = image;
 		const kind = arr(o.recipeCategory).join(' ');
 		if (/dessert/i.test(kind)) out.kind = 'Dessert';
 		else if (/breakfast|brunch/i.test(kind)) out.kind = 'Breakfast';
@@ -215,8 +218,32 @@ export function parsePageText(html: string, sourceUrl = ''): RecipeInput | null 
 		const n = Math.min(r.ingredients.length, 60) + Math.min(r.steps.length, 40);
 		if (r.ingredients.length && r.steps.length && n > score) [best, score] = [r, n];
 	}
+	const image = ogImage(html, sourceUrl);
+	if (best && image) best.image = image;
 	return best;
 }
+/** The first picture in schema.org's image field: a link, a list, or an ImageObject. */
+function imageUrl(x: unknown, base: string): string {
+	for (const i of arr(x)) {
+		const u = typeof i === 'string' ? i : typeof i === 'object' && i ? (i as Json).url ?? (i as Json).contentUrl : '';
+		const abs = absoluteWebUrl(plain(u), base);
+		if (abs) return abs;
+	}
+	return '';
+}
+/** The picture a page shows when it is shared. */
+const ogImage = (html: string, base: string) =>
+	absoluteWebUrl(decode(html.match(/<meta[^>]+property=["']og:image(?::secure_url)?["'][^>]+content=["']([^"']+)/i)?.[1] ?? html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i)?.[1] ?? ''), base);
+function absoluteWebUrl(u: string, base: string): string {
+	if (!u.trim()) return '';
+	try {
+		const url = new URL(u, base || undefined);
+		return /^https?:$/.test(url.protocol) ? url.href.slice(0, 2000) : '';
+	} catch {
+		return '';
+	}
+}
+
 /** The element that starts at `start`, through its matching closing tag. */
 function elementFrom(html: string, start: number, tag: string): string {
 	const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, 'gi');
@@ -255,6 +282,7 @@ export function parseMealDb(m: Record<string, string | null>): RecipeInput {
 		const name = m[`strIngredient${i}`]?.trim();
 		if (name) out.ingredients.push(parseIngredient(`${m[`strMeasure${i}`] ?? ''} ${name}`));
 	}
+	if (m.strMealThumb && /^https:\/\//.test(m.strMealThumb)) out.image = m.strMealThumb;
 	out.steps = String(m.strInstructions ?? '').split(/\r?\n+/).map((x) => x.trim()).filter((x) => x && !/^(step\s*)?\d+[.):]?$/i.test(x)).map(parseStep);
 	return out;
 }

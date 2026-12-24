@@ -47,6 +47,7 @@ All of them share one household. There are no outside users and nothing is publi
 | R8d | Read a recipe video (TikTok, Instagram) into a recipe, with a still from the video on each step, with AI, off by default | Planned, see ROADMAP |
 | R9 | Search an outside recipe database and save from it | Built, TheMealDB |
 | R10 | Hold a photo per recipe | Built |
+| R10b | Keep the recipe page's own photo apart from the family's; show the family's first | Built |
 | R10a | Know the tools and devices a recipe needs (pressure cooker, blender), read on import and editable | Built; matching against the kitchen is phase 3 |
 | R11 | Hold photos or a short video per step | Phase 5 |
 

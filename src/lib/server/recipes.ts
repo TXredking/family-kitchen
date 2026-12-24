@@ -41,6 +41,7 @@ function hydrate(db: DatabaseSync, rows: Row[]): RecipeCard[] {
 		serves: r.serves as number,
 		sourceUrl: r.source_url as string,
 		photo: r.photo as string,
+		sourcePhoto: r.source_photo as string,
 		art: r.art as string,
 		favorite: !!r.favorite,
 		shortlisted: !!r.shortlisted,

@@ -10,6 +10,7 @@
 		return {
 			...c,
 			toolsText: (c.tools ?? []).join(', '),
+			useImage: !!c.image,
 			ingredients: (c.ingredients.length ? c.ingredients : [{ qty: 1, unit: '' as const, name: '' }]).map((g, key) => ({ ...g, section: g.section ?? '', was: g.name, amount: amountText(g.qty), key })),
 			steps: (c.steps.length ? c.steps : [{ text: '', minutes: 5, handsOff: false }]).map((s, key) => ({ ...s, section: s.section ?? '', key }))
 		};
@@ -31,12 +32,19 @@
 	const payload = $derived(JSON.stringify({
 		...d,
 		tools: d.toolsText.split(',').map((t) => t.trim()).filter(Boolean),
+		image: d.useImage ? d.image : undefined,
 		// An untouched amount keeps its exact value. NaN turns into null, which the server reports.
 		ingredients: d.ingredients.map(({ amount, unit, name, word, was, qty, section }) => ({ unit, name, section, word: name === was ? word : undefined, qty: amount === amountText(qty) ? qty : parseAmount(amount) }))
 	}));
 </script>
 
 <form method="POST" action="?/save" {@attach enhance(() => ({ update }) => update({ reset: false }))}>
+	{#if d.image}
+		<div class="site">
+			<img src={d.image} alt="" referrerpolicy="no-referrer" class={{ off: !d.useImage }} />
+			<label class="check"><input type="checkbox" bind:checked={d.useImage} /> Save this photo from the site</label>
+		</div>
+	{/if}
 	<label class="field">Name<input bind:value={d.name} maxlength="120" required /></label>
 	<div class="row two">
 		<label class="field">Type<select bind:value={d.kind}>{#each KINDS as k (k)}<option>{k}</option>{/each}</select></label>
@@ -95,6 +103,7 @@
 	.two .field{flex:1}
 	.part{font:700 20px/1.2 var(--head);border-width:0 0 1.5px;border-radius:0;padding-inline:0;margin-top:22px}
 	.quiet{border-style:dashed}
+	.site{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.site img{width:160px;aspect-ratio:4/3;object-fit:cover;border-radius:10px}.site img.off{opacity:.35}
 	.ing{display:grid;grid-template-columns:84px 96px minmax(0,1fr) 44px;gap:8px}
 	.ing button,.step button{width:44px;padding:0}
 	form>.ing+.ing{margin-top:8px}

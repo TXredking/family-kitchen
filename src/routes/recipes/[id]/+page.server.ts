@@ -1,6 +1,9 @@
 import { error, fail } from '@sveltejs/kit';
 import { members } from '#lib/server/auth.ts';
 import { db } from '#lib/server/db.ts';
+import { parseHtml, parsePageText } from '#lib/core/parse.ts';
+import { FetchError, fetchPage } from '#lib/server/fetch-page.ts';
+import { saveSitePhoto, setSitePhoto } from '#lib/server/site-photo.ts';
 import { addLog, cookLog, getRecipe, isPastDate, removeLog, reviewsFor, saveReview, toggleFavorite, toggleShortlist } from '#lib/server/recipes.ts';
 
 export const load = ({ params, locals }) => {
@@ -27,6 +30,22 @@ export const actions = {
 		if (!Number.isInteger(servings) || servings < 1 || servings > 40) return fail(400, { error: 'Servings must be 1 to 40.' });
 		if (!members(db()).some((m) => m.id === memberId)) return fail(400, { error: 'Pick who cooked.' });
 		addLog(db(), { recipeId: known(params.id), memberId, cookedOn, servings });
+	},
+	/** For recipes saved before site photos, or to try again: reads the original page's picture. */
+	sitePhoto: async ({ params }) => {
+		const r = getRecipe(db(), Number(params.id)) ?? error(404);
+		if (!r.sourceUrl) return fail(400, { photoError: 'This recipe has no link to its original page.' });
+		try {
+			const page = await fetchPage(r.sourceUrl);
+			const image = (parseHtml(page.html, page.url) ?? parsePageText(page.html, page.url))?.image;
+			if (!image || !(await saveSitePhoto(db(), r.id, image))) return fail(400, { photoError: 'The original page has no photo this app could save.' });
+		} catch (e) {
+			// Some sites block now and then; the page-import advice (paste the text) does not apply here.
+			return fail(400, { photoError: e instanceof FetchError && /public web|Only web/.test(e.message) ? e.message : 'The original site would not send its page just now. Try again in a while.' });
+		}
+	},
+	removeSitePhoto: async ({ params }) => {
+		await setSitePhoto(db(), known(params.id), '');
 	},
 	unlog: async ({ request }) => {
 		removeLog(db(), Number((await request.formData()).get('id')));

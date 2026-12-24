@@ -35,35 +35,57 @@ const guardedLookup: LookupFunction = (host, options, done) => {
 	});
 };
 
-const MAX_BYTES = 5 * 1024 * 1024;
+interface Options {
+	/** For tests, which serve pages from this machine. */
+	allowPrivate?: boolean;
+	timeoutMs?: number;
+}
 /** `allowPrivate` exists for tests, which serve pages from this machine. */
-export async function fetchPage(address: string, { allowPrivate = false, timeoutMs = 12000 } = {}): Promise<{ html: string; url: string }> {
+export async function fetchPage(address: string, opts: Options = {}): Promise<{ html: string; url: string }> {
+	const r = await fetchBytes(address, { ...opts, accept: 'text/html', maxBytes: 5 * 1024 * 1024 });
+	return { html: r.body.toString('utf8'), url: r.url };
+}
+
+const IMAGE_TYPES: [string, (b: Buffer) => boolean][] = [
+	['jpg', (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff],
+	['png', (b) => b.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]))],
+	['webp', (b) => b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP']
+];
+/** A picture from a recipe page, with the same protections as a page. Only JPEG, PNG or WebP under 4 MB. */
+export async function fetchImage(address: string, opts: Options = {}): Promise<{ bytes: Buffer; ext: string }> {
+	const r = await fetchBytes(address, { ...opts, accept: 'image/jpeg,image/png,image/webp', maxBytes: 4e6 });
+	const ext = IMAGE_TYPES.find(([, test]) => test(r.body))?.[0];
+	if (!ext) throw new FetchError('That picture is not a JPEG, PNG or WebP.');
+	return { bytes: r.body, ext };
+}
+
+async function fetchBytes(address: string, { allowPrivate = false, timeoutMs = 12000, accept, maxBytes }: Options & { accept: string; maxBytes: number }): Promise<{ body: Buffer; url: string }> {
 	const deadline = AbortSignal.timeout(timeoutMs);
 	let url = new URL(address);
 	for (let hop = 0; hop < 6; hop++) {
 		if (!/^https?:$/.test(url.protocol)) throw new FetchError('Only web links can be imported.');
 		const host = url.hostname.replace(/^\[|\]$/g, '');
 		if (!allowPrivate && isIP(host) && !isPublicAddress(host)) throw new FetchError('That address is not on the public web.');
-		const res = await get(url, allowPrivate, deadline);
+		const res = await get(url, allowPrivate, deadline, accept, maxBytes);
 		if (res.redirect) {
 			url = new URL(res.redirect, url);
 			continue;
 		}
-		return { html: res.body, url: url.href };
+		return { body: res.body, url: url.href };
 	}
 	throw new FetchError('That link redirects too many times.');
 }
-function get(url: URL, allowPrivate: boolean, signal: AbortSignal): Promise<{ redirect?: string; body: string }> {
+function get(url: URL, allowPrivate: boolean, signal: AbortSignal, accept: string, maxBytes: number): Promise<{ redirect?: string; body: Buffer }> {
 	return new Promise((resolve, reject) => {
 		const fail = (e: Error) => reject(e instanceof FetchError ? e : new FetchError(signal.aborted ? 'That site took too long to answer.' : 'Could not reach that site.'));
 		const req = (url.protocol === 'https:' ? https : http).get(
 			url,
-			{ signal, ...(allowPrivate ? {} : { lookup: guardedLookup }), headers: { 'user-agent': 'FamilyKitchen/0.1 (personal recipe importer)', accept: 'text/html', 'accept-encoding': 'identity' } },
+			{ signal, ...(allowPrivate ? {} : { lookup: guardedLookup }), headers: { 'user-agent': 'FamilyKitchen/0.1 (personal recipe importer)', accept, 'accept-encoding': 'identity' } },
 			(res) => {
 				const status = res.statusCode ?? 0;
 				if (status >= 300 && status < 400 && res.headers.location) {
 					res.destroy();
-					return resolve({ redirect: res.headers.location, body: '' });
+					return resolve({ redirect: res.headers.location, body: Buffer.alloc(0) });
 				}
 				if (status !== 200) {
 					res.destroy();
@@ -73,12 +95,12 @@ function get(url: URL, allowPrivate: boolean, signal: AbortSignal): Promise<{ re
 				let size = 0;
 				res.on('data', (c: Buffer) => {
 					size += c.length;
-					if (size > MAX_BYTES) {
+					if (size > maxBytes) {
 						reject(new FetchError('That page is too large to import.'));
 						res.destroy();
 					} else chunks.push(c);
 				});
-				res.on('end', () => resolve({ body: Buffer.concat(chunks).toString('utf8') }));
+				res.on('end', () => resolve({ body: Buffer.concat(chunks) }));
 				res.on('error', fail);
 			}
 		);

@@ -13,4 +13,5 @@ export function countdown(seconds: number): string {
 	const m = Math.floor((s % 3600) / 60);
 	return `${h ? `${h}:${String(m).padStart(2, '0')}` : m}:${String(s % 60).padStart(2, '0')}`;
 }
-export const picture = (r: { photo: string; art: string }) => (r.photo ? `/photos/${r.photo}` : `/art/${r.art || 'plate'}.svg`);
+/** The family's photo, else the one saved from the recipe's page, else a drawing. */
+export const picture = (r: { photo: string; art: string; sourcePhoto?: string }) => (r.photo ? `/photos/${r.photo}` : r.sourcePhoto ? `/photos/${r.sourcePhoto}` : `/art/${r.art || 'plate'}.svg`);

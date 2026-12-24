@@ -54,7 +54,7 @@
 
 <svelte:head><title>{r.name}</title></svelte:head>
 <section class="hero">
-	<img src={picture(r)} alt={r.photo ? `Photo of ${r.name}` : ''} />
+	<figure><img src={picture(r)} alt={r.photo || r.sourcePhoto ? `Photo of ${r.name}` : ''} />{#if !r.photo && r.sourcePhoto && r.sourceUrl}<figcaption class="soft">Photo from {new URL(r.sourceUrl).hostname.replace(/^www\./, '')}</figcaption>{/if}</figure>
 	<div class="stack">
 		<h1>{r.name}</h1>
 		<p class="soft">{r.kind} · {duration(totalMinutes(r))}{#if r.sourceUrl}&nbsp;· <a href={r.sourceUrl} target="_blank" rel="noopener noreferrer">Original recipe</a>{/if} · {r.timesCooked ? `Cooked ${r.timesCooked}×${r.lastCooked ? `, last on ${day(r.lastCooked)}` : ''}` : 'Not tried yet'}</p>
@@ -65,11 +65,13 @@
 		</div>
 		<div class="row">
 			<input bind:this={picker} type="file" accept="image/*" hidden onchange={(e) => { void photo(e.currentTarget.files?.[0]); e.currentTarget.value = ''; }} />
-			<button onclick={() => picker.click()}>{r.photo ? 'Change photo' : 'Add photo'}</button>
-			{#if r.photo}<button onclick={() => photo(null)}>Remove photo</button>{/if}
+			<button onclick={() => picker.click()}>{r.photo ? 'Change your photo' : 'Add your photo'}</button>
+			{#if r.photo}<button onclick={() => photo(null)}>Remove your photo</button>{/if}
+			{#if r.sourcePhoto}<form method="POST" action="?/removeSitePhoto" {@attach enhance()}><button>Remove site photo</button></form>
+			{:else if r.sourceUrl}<form method="POST" action="?/sitePhoto" {@attach enhance()}><button>Get the site’s photo</button></form>{/if}
 			<a class="btn" href="/recipes/{r.id}/edit">Edit recipe</a>
 		</div>
-		{#if photoError}<p class="error" role="alert">{photoError}</p>{/if}
+		{#if photoError || (form && 'photoError' in form)}<p class="error" role="alert">{photoError || form?.photoError}</p>{/if}
 	</div>
 </section>
 
@@ -156,7 +158,7 @@
 
 <style>
 	.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:30px;align-items:center}
-	.hero img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px}
+	.hero figure{margin:0}.hero img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px}.hero figcaption{margin-top:6px}
 	.servings{gap:4px}.servings button{width:44px;padding:0;font-size:22px}.servings b{min-width:96px;text-align:center}
 	.scaled{margin-top:12px}.amt{flex:0 0 88px}.part{margin-top:22px}.tools{margin-top:12px}
 	ol{padding-left:26px;margin:12px 0 0}ol li{padding:9px 0 9px 6px}ol li::marker{font-weight:700;color:var(--red)}

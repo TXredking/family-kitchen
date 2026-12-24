@@ -3,8 +3,8 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { DatabaseSync } from 'node:sqlite';
 import * as auth from '#lib/server/auth.ts';
-import { migrate, open } from '#lib/server/db.ts';
-import { fetchPage, isPublicAddress } from '#lib/server/fetch-page.ts';
+import { fillTools, migrate, open } from '#lib/server/db.ts';
+import { fetchImage, fetchPage, isPublicAddress } from '#lib/server/fetch-page.ts';
 import * as repo from '#lib/server/recipes.ts';
 import { SAMPLES } from '#lib/server/samples.ts';
 
@@ -38,6 +38,15 @@ describe('recipes', () => {
 		const id = repo.saveRecipe(db, { ...SAMPLES[0], tools: ['pressure cooker', 'blender'] });
 		expect(repo.getRecipe(db, id)!.tools).toEqual(['pressure cooker', 'blender']);
 		repo.saveRecipe(db, { ...SAMPLES[0], tools: [] }, { id });
+		expect(repo.getRecipe(db, id)).not.toHaveProperty('tools');
+	});
+	it('fills tools once for recipes saved before tools existed', () => {
+		const id = repo.saveRecipe(db, { ...SAMPLES[0], name: 'Instant Pot egg bites', tools: [] });
+		db.exec("DELETE FROM settings WHERE key = 'tools_filled'");
+		fillTools(db);
+		expect(repo.getRecipe(db, id)!.tools).toContain('pressure cooker');
+		repo.saveRecipe(db, { ...repo.getRecipe(db, id)!, tools: [] }, { id });
+		fillTools(db);
 		expect(repo.getRecipe(db, id)).not.toHaveProperty('tools');
 	});
 	it('keeps favorites personal and the shortlist shared, and clears it on cooking', () => {
@@ -107,6 +116,7 @@ describe('fetching pages', () => {
 			if (q.url === '/go') s.writeHead(302, { location: '/page' }).end();
 			else if (q.url === '/loop') s.writeHead(302, { location: '/loop' }).end();
 			else if (q.url === '/no') s.writeHead(403).end();
+			else if (q.url === '/pic.png') s.end(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
 			else s.end('hello');
 		});
 		await new Promise<void>((r) => web.listen(0, '127.0.0.1', r));
@@ -117,6 +127,11 @@ describe('fetching pages', () => {
 	it('stops loops and explains refusals', async () => {
 		await expect(fetchPage(`${at}/loop`, { allowPrivate: true })).rejects.toThrow('too many');
 		await expect(fetchPage(`${at}/no`, { allowPrivate: true })).rejects.toThrow('paste it instead');
+	});
+	it('downloads only real pictures, with the same protections', async () => {
+		expect(await fetchImage(`${at}/pic.png`, { allowPrivate: true })).toMatchObject({ ext: 'png' });
+		await expect(fetchImage(`${at}/page`, { allowPrivate: true })).rejects.toThrow('not a JPEG');
+		await expect(fetchImage(`${at}/pic.png`)).rejects.toThrow('public web');
 	});
 	it('refuses private addresses, by number and by name', async () => {
 		await expect(fetchPage(at)).rejects.toThrow('public web');
