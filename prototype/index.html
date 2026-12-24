@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Family kitchen prototype</title>
+<meta name="claude:search" content="A working prototype of a family recipe app for a tablet. People browse illustrated recipe cards, scale servings, swap ingredients, rate dishes, import a pasted recipe, log what they cooked today or in the past, and follow a large-type cook mode with step timers. A dinner plan times several dishes to finish together. Butter yellow and white with tomato red. Also: recipe box, cookbook, meal timer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;700&family=Hanken+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#1f1b16;--soft:#6a6258;--line:#ded8cd;--butter:#ffd84d;--onb:#1f1b16;--red:#c92a18;--onr:#fff;--tint:#fff6d2;--panel:#f6f3ec}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#191715;--ink:#f7f1e6;--soft:#b8ad9d;--line:#443e37;--butter:#e9bf36;--red:#ff7a63;--onr:#1f1008;--tint:#383016;--panel:#26231f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#191715;--ink:#f7f1e6;--soft:#b8ad9d;--line:#443e37;--butter:#e9bf36;--red:#ff7a63;--onr:#1f1008;--tint:#383016;--panel:#26231f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:hidden;padding-bottom:110px}
+h1,h2,h3{font-family:Gabarito,system-ui,sans-serif;line-height:1.08;margin:0;font-weight:700}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:26px}h3{font-size:20px}p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;font-weight:500;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--red);border-color:var(--red);color:var(--onr);font-weight:700}
+button.on{background:var(--butter);border-color:var(--butter);color:var(--onb);font-weight:700}
+button.link{border:0;background:none;padding:8px 0;text-decoration:underline;text-underline-offset:3px}
+input,select,textarea{min-height:44px;width:100%;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1180px;margin:auto;padding:0 max(16px,3vw)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.push{margin-left:auto}
+.soft{color:var(--soft);font-size:15px}mark{background:var(--tint);color:inherit;padding:0 4px;border-radius:4px}
+svg{display:block;width:100%}[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--butter);color:var(--onb);padding:12px 0}
+.top button{background:transparent;border-color:transparent;color:inherit;font-weight:700}
+.top button[aria-current=page]{background:#1f1b16;color:#fff}
+.brand{font:700 23px Gabarito,system-ui,sans-serif;margin-right:10px}
+.top select{width:auto;max-width:170px;background:#fff;color:#1f1b16;border-color:transparent}
+#app{padding-top:28px}
+</style>
+<header class="top"><div class="wrap row">
+<span class="brand">Family kitchen</span>
+<button data-a="go" data-v="recipes" id="navr">Recipes</button><button data-a="go" data-v="plan" id="navp">Dinner plan</button>
+<label class="push row" style="gap:8px"><span>Cooking as</span><select id="who"></select></label>
+</div></header>
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:26px 20px;margin-top:22px}
+.card{display:block;text-align:left;padding:0;border:0;background:none;width:100%;border-radius:14px}
+.art{border-radius:14px;overflow:hidden;aspect-ratio:4/3}.art svg,.art img{width:100%;height:100%;object-fit:cover;display:block}
+.card h3{margin:12px 0 3px}
+.tools{margin-top:18px}.tools input{flex:1 1 230px;width:auto}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:30px;align-items:center}
+.hero>*{min-width:0}.hero .row{margin-top:16px}
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:36px;margin-top:34px}
+.ing{list-style:none;margin:12px 0 0;padding:0}.ing li{display:flex;gap:12px;align-items:center;border-top:1px solid var(--line);padding:7px 0;min-height:58px}
+.ing b{flex:0 0 88px}.ing span{flex:1}.ing button{padding:6px 12px}
+.steps{padding-left:26px;margin:12px 0 0}.steps li{padding:9px 0 9px 6px}.steps li::marker{font-weight:700;color:var(--red)}
+.stepper{display:inline-flex;align-items:center;gap:6px}.stepper button{width:44px;padding:0;font-size:22px}.stepper b{min-width:92px;text-align:center}
+.note{background:var(--tint);border-radius:10px;padding:12px 14px;margin-top:12px}
+.stars button{border:0;background:none;padding:0;width:42px;font-size:30px;line-height:1;color:var(--line)}.stars .lit{color:var(--red)}
+.rev{border-top:1px solid var(--line);padding:12px 0}
+.chart{margin-top:24px;background:var(--panel);border-radius:14px;padding:18px}
+.lane{position:relative;height:46px;margin:4px 0 14px;background:var(--bg);border-radius:8px;overflow:hidden}
+.lane i{position:absolute;top:0;bottom:0;background:var(--butter);opacity:.5}.lane i.act{background:var(--red);opacity:1;min-width:3px}
+.lane u{position:absolute;top:0;bottom:0;width:3px;background:var(--ink)}
+.key{display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--red);vertical-align:-2px}.key.w{background:var(--butter)}
+.when{list-style:none;margin:14px 0 0;padding:0}.when li{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;border-top:1px solid var(--line);padding:11px 0}
+.live{background:var(--butter);color:var(--onb);border-radius:16px;padding:clamp(18px,4vw,34px);margin-top:20px}
+.live h2{font-size:clamp(28px,5vw,44px);margin:6px 0 14px}.live p+p{margin-top:6px}
+.cook{min-height:62vh;display:flex;flex-direction:column}
+.big{font:600 clamp(28px,4.6vw,46px)/1.18 Gabarito,system-ui,sans-serif;margin:26px 0;max-width:24em}
+.bar{height:8px;background:var(--line);border-radius:9px;margin-top:16px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}
+.need{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px;padding:0;list-style:none}.need li{background:var(--tint);border-radius:8px;padding:7px 12px;font-size:18px}
+#dock{position:fixed;left:0;right:0;bottom:0;background:#1f1b16;color:#fff;z-index:5;max-height:45vh;overflow:auto;padding-bottom:env(safe-area-inset-bottom,0px)}
+#dock .t{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #4b443b}#dock .t>span{flex:1 1 180px}
+#dock b.c{font:700 27px Gabarito,system-ui,sans-serif;font-variant-numeric:tabular-nums;min-width:80px}#dock button{background:#38322b;border-color:#38322b;color:#fff}
+#dock .ring{background:#c92a18;margin:0 -16px;padding:9px 16px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:14px;background:#1f1b16;color:#fff;border-radius:10px;padding:8px 16px;z-index:9;display:flex;gap:14px;align-items:center;width:max-content;max-width:92vw}#toast button{background:none;border:0;color:#ffd84d;min-height:36px;padding:0 6px}
+dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);width:min(720px,94vw);max-height:90vh;overflow:auto;padding:22px}dialog::backdrop{background:#000a}
+dialog label{display:block;font-weight:500;margin-top:12px}.opt{display:block;width:100%;text-align:left;margin-top:10px;padding:12px 14px}
+.er{display:grid;gap:8px;grid-template-columns:80px 96px minmax(0,1fr) 44px;margin-top:8px}.es{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) 84px 118px 44px;margin-top:10px;align-items:start}
+.er button,.es button{padding:0}.es label{margin:0;display:flex;gap:6px;align-items:center;font-size:14px;min-height:44px}.es input[type=checkbox]{width:22px;min-height:22px}
+@media(max-width:640px){.hero,.cols{grid-template-columns:minmax(0,1fr);gap:22px}.er{grid-template-columns:62px 82px minmax(0,1fr) 40px;gap:6px}.es{grid-template-columns:78px minmax(0,1fr) 44px}.es textarea{grid-column:1/-1}.brand{width:100%}.top .push{margin-left:0}}
+</style>
+<main class="wrap" id="app"></main>
+<footer class="wrap soft" style="margin-top:44px">Prototype with sample recipes, names and reviews. Changes are saved only in this browser. <button class="link" data-a="reset">Reset sample data</button></footer>
+<div id="dock" role="region" aria-label="Running timers" hidden></div>
+<div id="toast" role="status" hidden></div>
+<p id="say" aria-live="assertive" style="position:absolute;left:-9999px"></p>
+<dialog id="dlg"></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// ---------- sample data. Ingredients: [qty, unit, name, word used in steps]. Steps: [text, minutes, flags]
+// flags: w = hands-off wait, g = must follow the previous step at once, l = wait can run long
+const mk=(id,name,tag,serves,ing,steps)=>({id,name,tag,serves,ing:ing.map(([q,u,n,s])=>({q,u,n,s})),steps:steps.map(([t,m,f=''])=>({t,m,w:f.includes('w'),g:f.includes('g'),l:f.includes('l')}))});
+const SAMPLE=[
+mk('steak','Pan-seared steak','Main',2,[[2,'','boneless ribeye steaks, 1 inch thick','steaks'],[1,'tsp','kosher salt','salt'],[.5,'tsp','black pepper','pepper'],[1,'tbsp','canola oil','oil'],[2,'tbsp','butter','butter'],[3,'','garlic cloves','garlic'],[4,'','fresh thyme sprigs','thyme']],
+[['Pat the steaks dry and season both sides with the salt and pepper.',3],['Let the steaks sit while you get everything else ready.',30,'wl'],['Heat a cast-iron pan over medium-high until very hot.',5,'w'],['Add the oil, then lay the steaks in the pan.',1],['Sear the first side without moving it.',4,'w'],['Flip the steaks.',1],['Sear the second side.',3,'w'],['Lower the heat. Add the butter, garlic and thyme, and spoon the butter over the steaks.',2],['Check the thickest part. USDA advises 145°F, then a rest of at least 3 minutes. Move to a board.',1,'g'],['Rest the steaks.',5,'w'],['Slice across the grain and serve.',2]]),
+mk('potatoes','Roasted potatoes','Side',4,[[2,'lb','baby potatoes','potatoes'],[2,'tbsp','olive oil','oil'],[1,'tsp','kosher salt','salt'],[.5,'tsp','garlic powder','garlic powder'],[2,'tbsp','chopped parsley','parsley']],
+[['Turn the oven on to 425°F.',1],['Cut the potatoes into 1-inch pieces.',10],['Toss with the oil, salt and garlic powder.',3],['Spread on a sheet pan, cut side down, and put it in the oven.',1],['Roast the potatoes.',20,'w'],['Turn the potatoes.',2],['Roast until browned and tender.',15,'w'],['Take the potatoes out of the oven.',1],['Scatter with the parsley and serve.',1]]),
+mk('pancakes','Buttermilk pancakes','Breakfast',4,[[2,'cup','all-purpose flour','flour'],[2,'tbsp','sugar','sugar'],[2,'tsp','baking powder','baking powder'],[.5,'tsp','baking soda','baking soda'],[.5,'tsp','salt','salt'],[2,'cup','buttermilk','buttermilk'],[2,'','eggs','eggs'],[3,'tbsp','melted butter','butter']],
+[['Whisk the flour, sugar, baking powder, baking soda and salt.',3],['In another bowl, whisk the buttermilk, eggs and butter.',2],['Stir the wet mix into the dry until just combined. Lumps are fine.',1],['Let the batter rest while the griddle heats over medium.',5,'w'],['Pour ¼ cup of batter for each pancake.',1],['Cook until bubbles form and the edges look dry.',3,'w'],['Flip the pancakes.',1],['Cook the second side.',2,'w'],['Serve. Repeat with the rest of the batter.',8]]),
+mk('chili','Weeknight beef chili','Main',6,[[1.5,'lb','ground beef','beef'],[1,'','large onion','onion'],[3,'','garlic cloves','garlic'],[2,'tbsp','chili powder','chili powder'],[2,'tsp','ground cumin','cumin'],[28,'oz','canned crushed tomatoes','tomatoes'],[30,'oz','canned kidney beans, drained','kidney beans'],[1,'cup','beef broth','broth']],
+[['Chop the onion and garlic.',5],['Brown the beef in a large pot until no pink is left (160°F).',8],['Add the onion and cook until soft.',5],['Stir in the garlic, chili powder and cumin.',1],['Add the tomatoes, kidney beans and broth. Bring to a simmer.',4],['Simmer partly covered.',30,'wl'],['Taste, adjust the salt and serve.',2]]),
+mk('beans','Garlicky green beans','Side',4,[[1,'lb','green beans','beans'],[1,'tbsp','olive oil','oil'],[.25,'cup','water','water'],[2,'','garlic cloves','garlic'],[1,'tbsp','lemon juice','lemon juice'],[.5,'tsp','salt','salt']],
+[['Trim the beans and slice the garlic.',6],['Heat the oil in a wide pan. Add the beans, water and salt, and cover.',2],['Steam the beans.',4,'w'],['Uncover, add the garlic and stir until the water is gone.',3],['Add the lemon juice and serve.',1,'g']]),
+mk('chicken','Lemon chicken thighs','Main',4,[[8,'','bone-in chicken thighs','chicken'],[2,'tbsp','olive oil','oil'],[3,'tbsp','lemon juice','lemon juice'],[4,'','garlic cloves','garlic'],[1,'tsp','dried oregano','oregano'],[1.5,'tsp','kosher salt','salt']],
+[['Turn the oven on to 425°F.',1],['Pat the chicken dry. Grate the garlic.',5],['Coat the chicken with the oil, lemon juice, garlic, oregano and salt.',3],['Leave to marinate while the oven heats.',10,'wl'],['Put the chicken in the oven, skin side up.',1],['Roast the chicken.',35,'w'],['Check the thickest part reaches 165°F and take the pan out.',2],['Rest the chicken.',5,'w'],['Spoon over the pan juices and serve.',1]])];
+// Swaps: first match on the ingredient name wins. p: [multiplier, unit or null to keep, name]
+const SWAPS=[
+['buttermilk',[['Milk and lemon juice',[[.9375,null,'milk'],[.0625,null,'lemon juice']],'Stir together and wait 5 minutes before using.'],['Plain yogurt and milk',[[.75,null,'plain yogurt'],[.25,null,'milk']],'Whisk until smooth.']]],
+['egg',[['Applesauce',[[.25,'cup','unsweetened applesauce']],'For baking only. Softer and a little less fluffy.'],['Flax and water',[[1,'tbsp','ground flaxseed'],[3,'tbsp','water']],'For baking only. Mix and wait 5 minutes. Denser result.']]],
+['butter',[['Olive oil',[[.75,null,'olive oil']],'Use a gentler heat for flavor. Dairy-free.'],['Plant-based butter',[[1,null,'plant-based butter']],'Same amount.']]],
+['flour',[['Gluten-free 1-to-1 blend',[[1,null,'gluten-free 1-to-1 flour blend']],'Rest the batter 10 minutes so it thickens.'],['Half whole wheat',[[.5,null,'all-purpose flour'],[.5,null,'whole wheat flour']],'Add a splash more liquid if thick.']]],
+['garlic clove',[['Garlic powder',[[.125,'tsp','garlic powder']],'Add with the other dry seasonings so it does not burn.'],['Jarred minced garlic',[[.5,'tsp','jarred minced garlic']],'Milder than fresh.']]],
+['thyme',[['Dried thyme',[[.25,'tsp','dried thyme']],'Stir it into the fat.'],['Rosemary',[[.5,null,'fresh rosemary sprigs']],'Stronger, so use less.']]],
+['ground beef',[['Ground turkey',[[1,null,'ground turkey']],'Cook to 165°F, not 160°F. Add a little oil to the pot.'],['Black beans',[[15,'oz','canned black beans, drained']],'Skip the browning step and start with the onion in a little oil.']]],
+['kidney beans',[['Pinto beans',[[1,null,'canned pinto beans, drained']],'Creamier texture.'],['Black beans',[[1,null,'canned black beans, drained']],'Same amount.']]],
+['beef broth',[['Vegetable broth',[[1,null,'vegetable broth']],'Check the salt at the end.'],['Water',[[1,null,'water']],'Add a pinch more salt and cumin.']]],
+['lemon juice',[['Lime juice',[[1,null,'lime juice']],'Same amount.'],['White wine vinegar',[[.5,null,'white wine vinegar']],'Sharper, so use half.']]],
+['sugar',[['Honey',[[.75,null,'honey']],'Add it to the wet ingredients. Browns faster.'],['Maple syrup',[[.75,null,'maple syrup']],'Add it to the wet ingredients.']]],
+['olive oil',[['Avocado oil',[[1,null,'avocado oil']],'Handles high heat well.'],['Canola oil',[[1,null,'canola oil']],'Neutral flavor.']]],
+['canola oil',[['Avocado oil',[[1,null,'avocado oil']],'Handles high heat well.']]],
+['parsley',[['Chives',[[1,null,'chopped chives']],'Light onion flavor.'],['Dried parsley',[[1/3,null,'dried parsley']],'Use a third as much.']]],
+['kosher salt',[['Table salt',[[.5,null,'table salt']],'Finer and saltier by volume. Start with half and taste.']]]];
+const PEOPLE=['Alex','Sam','Jordan','Riley'],DAY=864e5;
+const seed=()=>({v:1,who:'Alex',recipes:JSON.parse(JSON.stringify(SAMPLE)),fav:{Alex:['steak','pancakes'],Sam:['chili'],Jordan:['pancakes'],Riley:['potatoes']},next:['chicken','chili'],
+log:[{r:'steak',at:Date.now()-6*DAY,by:'Alex',n:2},{r:'potatoes',at:Date.now()-6*DAY,by:'Alex',n:4},{r:'pancakes',at:Date.now()-11*DAY,by:'Sam',n:4},{r:'chili',at:Date.now()-19*DAY,by:'Sam',n:6},{r:'pancakes',at:Date.now()-32*DAY,by:'Jordan',n:6}],
+rev:{steak:{Alex:{s:5,t:'Second side only needed 2 minutes on our stove.'},Riley:{s:4,t:''}},pancakes:{Jordan:{s:5,t:'Make extra and freeze them.'}},chili:{Sam:{s:4,t:'Better the next day.'},Alex:{s:3,t:'Bit spicy for me.'}},potatoes:{Riley:{s:5,t:'Crispy ones are the best.'}}},
+serv:{},swap:{},photo:{},timers:[],step:{},plan:['steak','potatoes'],at:'18:30',run:null,draft:null});
+const KEY='family-kitchen-1';let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
+S=S&&S.v?S:(window.claude?.hot?.data?.v?window.claude.hot.data:seed());
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch{return false}};
+try{window.claude?.hot?.snapshot(()=>S)}catch{}
+let q='',filt='all',sort='name',last=null;
+
+// ---------- amounts, scaling, swaps
+const FR=[[0,''],[1/8,'⅛'],[1/4,'¼'],[1/3,'⅓'],[1/2,'½'],[2/3,'⅔'],[3/4,'¾'],[7/8,'⅞'],[1,'']];
+const frac=x=>{if(x<=0)return'';let w=Math.floor(x+1e-9),b=FR.reduce((a,f)=>Math.abs(f[0]-(x-w))<Math.abs(a[0]-(x-w))?f:a);if(b[0]===1){w++;b=FR[0]}if(!w&&!b[1])b=FR[1];return(w||'')+b[1]};
+const amt=(x,u)=>{if(!x)return'';
+ if(u==='tsp'&&x>=3){x/=3;u='tbsp'}if(u==='tbsp'&&x>=4&&(x>12||FR.some(f=>f[0]&&Math.abs(f[0]*16-x)<.15))){x/=16;u='cup'}
+ if(u==='cup'&&x<.24){x*=16;u='tbsp'}if(u==='tbsp'&&x<.9){x*=3;u='tsp'}
+ if(u==='g'||u==='ml')return Math.round(x)+' '+u;
+ if(u==='oz')return Math.round(x*2)/2+' oz';
+ return frac(x)+(u?' '+u+(u==='cup'&&x>1.05?'s':''):'')};
+const R=id=>S.recipes.find(r=>r.id===id),srv=r=>S.serv[r.id]||r.serves;
+const opts=n=>(SWAPS.find(s=>n.toLowerCase().includes(s[0]))||[0,[]])[1];
+const lines=r=>{const f=srv(r)/r.serves,sw=S.swap[r.id]||{};return r.ing.map((g,i)=>{const o=sw[i];const parts=o?o.p.map(([m,u,n])=>({a:amt(g.q*f*m,u??g.u),n})):[{a:amt(g.q*f,g.u),n:g.n}];return{g,i,o,parts}})};
+const word=g=>(g.s||g.n.split(',')[0]).trim();
+const rx=w=>new RegExp('(^|[^\\p{L}])('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')(?=$|[^\\p{L}])','giu');
+const stepText=(r,s,plain)=>{let t=s.t;for(const l of lines(r))if(l.o)t=t.replace(rx(word(l.g)),(m,a)=>a+'\u0001'+l.parts.map(p=>p.n.split(',')[0]).join(' and ')+'\u0002');
+ return plain?t.replace(/[\u0001\u0002]/g,''):E(t).replace(/\u0001/g,'<mark>').replace(/\u0002/g,'</mark>')};
+const stepIng=(r,s)=>lines(r).filter(l=>rx(word(l.g)).test(s.t));
+const total=r=>r.steps.reduce((a,s)=>a+s.m,0),hm=m=>m<60?m+' min':Math.floor(m/60)+' hr'+(m%60?' '+m%60+' min':'');
+const clock=ms=>new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),day=ms=>new Date(ms).toLocaleDateString([],{month:'short',day:'numeric',...(new Date(ms).getFullYear()!==new Date().getFullYear()&&{year:'numeric'})});
+const mmss=s=>{s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600);return(h?h+':'+String(Math.floor(s%3600/60)).padStart(2,'0'):Math.floor(s/60))+':'+String(s%60).padStart(2,'0')};
+const avg=id=>{const v=Object.values(S.rev[id]||{}).filter(x=>x.s);return v.length?v.reduce((a,x)=>a+x.s,0)/v.length:0};
+const cooked=id=>S.log.filter(l=>l.r===id).sort((a,b)=>(b.at||0)-(a.at||0));
+
+// ---------- timing several dishes backwards from serving, one cook
+const schedule=ids=>{const busy=[],ev=[];
+ ids.map(R).filter(Boolean).sort((a,b)=>total(a)-total(b)).forEach(r=>{const blocks=[];
+  r.steps.forEach((s,i)=>{const p=r.steps[i-1];const tight=i&&(s.g||s.w||(p.w&&!p.l));tight?blocks[blocks.length-1].push(i):blocks.push([i])});
+  let end=0;
+  for(const b of blocks.reverse()){const len=b.reduce((a,i)=>a+r.steps[i].m,0);let e=end;
+   for(;;){let t=e-len,hit=false;for(const i of b){const s=r.steps[i];if(!s.w&&busy.some(([x,y])=>t<y&&t+s.m>x))hit=true;t+=s.m}if(!hit)break;e--}
+   let t=e-len;for(const i of b){const s=r.steps[i];ev.push({r:r.id,i,a:t,b:t+s.m,w:s.w});if(!s.w)busy.push([t,t+s.m]);t+=s.m}end=e-len}});
+ const z=Math.min(0,...ev.map(e=>e.a));ev.forEach(e=>{e.a-=z;e.b-=z});ev.sort((x,y)=>x.a-y.a||x.w-y.w);return{ev,len:-z}};
+
+// ---------- drawings
+const C=(x,y,r,f,e='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${e}/>`,P=(d,f,e='')=>`<path d="${d}" fill="${f}" ${e}/>`;
+const L=(d,c,w)=>P(d,'none',`stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`);
+const wrapArt=(bg,s)=>`<svg viewBox="0 0 240 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="240" height="180" fill="${bg}"/>${s}</svg>`;
+const ART={
+steak:()=>wrapArt('#ffd84d',C(112,98,76,'#e3b524')+P('M168 62 226 22 238 38 182 82Z','#2c2a29')+C(108,92,76,'#2c2a29')+C(108,92,66,'#403d3b')+P('M62 92c-4-30 22-46 52-42 34 4 50 22 44 46-6 26-34 38-58 34-22-4-36-16-38-38Z','#f1d6b3')+P('M68 92c-2-24 20-37 46-34 28 3 42 18 37 38-5 21-28 31-49 28-19-3-32-14-34-32Z','#8b3f24')+L('M84 78l22 34M102 70l26 40M122 68l18 28','#5f2614',5)+P('M96 80l22-5 5 17-22 6Z','#ffe48a')+L('M126 116c14-2 24-10 30-22M136 112l2-9M146 104l-1-9','#5f8a3a',3)),
+potatoes:()=>wrapArt('#d9432f',`<rect x="26" y="32" width="196" height="128" rx="12" fill="#a52c1c"/><rect x="20" y="24" width="196" height="128" rx="12" fill="#c9ced1"/><rect x="30" y="34" width="176" height="108" rx="7" fill="#e4e8ea"/>`+[[54,60,10],[88,56,-20],[124,62,35],[160,54,5],[186,74,-30],[60,92,-25],[96,92,20],[132,96,-10],[166,100,28],[54,122,15],[90,124,-15],[126,126,8],[162,128,-22],[188,120,18]].map(([x,y,a])=>`<g transform="translate(${x} ${y}) rotate(${a})"><ellipse rx="17" ry="12" fill="#c07a1d"/><ellipse cy="-2" rx="15" ry="9.500" fill="#f4bd4b"/><path d="M-8-4q8-5 15 0" stroke="#d68f26" stroke-width="2.500" fill="none"/></g>`).join('')+[[74,74],[112,80],[146,78],[76,108],[148,114],[178,90]].map(([x,y])=>C(x,y,3,'#4f8a3c')).join('')),
+pancakes:()=>wrapArt('#8fc7e8',`<ellipse cx="120" cy="150" rx="92" ry="15" fill="#6aa9cd"/><ellipse cx="120" cy="143" rx="90" ry="15" fill="#fff"/>`+[132,114,96,78].map((y,i)=>`<rect x="${58+i%2*4}" y="${y-9}" width="${122-i%2*4}" height="18" rx="9" fill="#f3c877"/><rect x="${58+i%2*4}" y="${y-9}" width="${122-i%2*4}" height="8" rx="4" fill="#c67b2e"/>`).join('')+`<ellipse cx="120" cy="70" rx="60" ry="13" fill="#d88f3b"/>`+P('M78 68c12-9 72-10 86 0 6 6 2 14 1 26 0 10-11 10-11 0 0-9-3-13-9-13-7 0-6 10-7 28 0 10-12 10-12 0 0-14 0-26-8-26-7 0-6 8-7 14-1 8-11 7-11-1 1-14-28-18-22-28Z','#8a3d12')+P('M104 54l28-5 9 10-28 6Z','#fff0a8')+P('M113 65l28-6v7l-28 7Z','#f0cb4f')),
+chili:()=>wrapArt('#2f5f8a',C(126,98,74,'#234a6e')+C(120,90,74,'#f7f3ea')+C(120,90,62,'#a92a16')+C(116,84,54,'#c43c20')+[[88,70,20],[112,58,-30],[146,66,40],[154,96,-10],[134,122,25],[98,116,-35],[78,96,60]].map(([x,y,a])=>`<ellipse cx="${x}" cy="${y}" rx="10" ry="6" fill="#6d1a14" transform="rotate(${a} ${x} ${y})"/>`).join('')+P('M100 88c2-14 20-18 32-9 12 8 8 24-6 26-16 3-28-4-26-17Z','#fff')+[[104,78],[126,84],[118,98],[136,94],[96,100],[142,80]].map(([x,y])=>L(`M${x} ${y}l6-4`,'#6fa544',4)).join('')),
+beans:()=>wrapArt('#f2f0e9',`<ellipse cx="124" cy="98" rx="92" ry="66" fill="#d5d0c3"/><ellipse cx="120" cy="90" rx="92" ry="66" fill="#fff"/><ellipse cx="120" cy="90" rx="74" ry="50" fill="#ece8dd"/>`+[[60,82,170,64],[62,104,172,88],[70,70,160,112],[66,92,178,98],[84,118,164,72],[72,112,152,122],[86,62,168,108]].map(([a,b,c,d],i)=>L(`M${a} ${b}Q120 ${(b+d)/2+(i%2?-14:14)} ${c} ${d}`,i%2?'#3f7f34':'#5ea245',9)).join('')+C(158,76,20,'#ffd84d')+C(158,76,15,'#fff3b0')+L('M158 62v28M145 69l26 14M145 83l26-14','#ffd84d',2)),
+chicken:()=>wrapArt('#f28b2e',`<ellipse cx="124" cy="98" rx="96" ry="66" fill="#cc6c18"/><ellipse cx="118" cy="90" rx="96" ry="66" fill="#fff"/><ellipse cx="118" cy="90" rx="80" ry="52" fill="#f6e3b6"/>`+[[82,74,-12],[142,70,14],[96,112,8],[156,108,-10]].map(([x,y,a])=>`<g transform="translate(${x} ${y}) rotate(${a})"><path d="M-30 4c-2-18 16-26 34-22 18 3 30 12 26 26-4 13-22 16-36 13C-20 19-29 16-30 4Z" fill="#a04f14"/><path d="M-26 1c0-14 14-19 29-16 15 2 25 9 22 20-3 10-17 12-30 10C-18 13-26 10-26 1Z" fill="#dd8a2c"/><path d="M-12-6q12-6 24 0M-16 3q8-4 14-2" stroke="#f7c069" stroke-width="3" fill="none"/></g>`).join('')+[[118,92],[60,100]].map(([x,y])=>C(x,y,13,'#ffd84d')+C(x,y,9,'#fff3b0')).join('')),
+_:()=>wrapArt('#ffd84d',C(126,98,66,'#dbb12c')+C(120,90,66,'#fff')+C(120,90,48,'#f1ede3')+L('M28 40v100M20 40v24q8 12 16 0V40M212 40v100','#1f1b16',6))};
+const art=r=>{const p=S.photo[r.id];return p?`<img src="${E(p)}" alt="Photo of ${E(r.name)}">`:(ART[r.id]||ART._)()};
+
+// ---------- views
+const who=()=>S.who,isFav=id=>(S.fav[who()]||[]).includes(id);
+const cards=()=>{const t=q.toLowerCase();let a=S.recipes.filter(r=>(!t||(r.name+' '+r.tag+' '+r.ing.map(g=>g.n).join(' ')).toLowerCase().includes(t))&&(filt==='all'||filt==='fav'&&isFav(r.id)||filt==='next'&&S.next.includes(r.id)||filt==='new'&&!cooked(r.id).length));
+ a.sort((x,y)=>sort==='rate'?avg(y.id)-avg(x.id):sort==='quick'?total(x)-total(y):sort==='recent'?(cooked(y.id)[0]?.at||0)-(cooked(x.id)[0]?.at||0):x.name.localeCompare(y.name));
+ return a.map(r=>{const n=cooked(r.id).length,v=avg(r.id);return`<button class="card" data-a="go" data-v="r-${E(r.id)}"><div class="art">${art(r)}</div><h3>${E(r.name)}</h3><span class="soft">${hm(total(r))} · ${v?'★ '+v.toFixed(1):'No ratings'} · ${n?'cooked '+n+'×':'not tried yet'}${isFav(r.id)?' · ♥':''}</span></button>`}).join('')||'<p>No recipes match. Clear the search or pick another list.</p>'};
+const vList=()=>`<div class="row"><h1>Recipes</h1><span class="row push"><button data-a="imp">Import from a website</button><button class="main" data-a="edit" data-v="">Add recipe</button></span></div>
+<div class="row tools"><input id="q" type="search" placeholder="Search by dish or ingredient" aria-label="Search recipes" value="${E(q)}"><select id="sort" aria-label="Sort recipes" style="width:auto">${[['name','A to Z'],['rate','Top rated'],['quick','Quickest'],['recent','Cooked lately']].map(([v,l])=>`<option value="${v}"${sort===v?' selected':''}>${l}</option>`).join('')}</select></div>
+<div class="row" style="margin-top:12px">${[['all','All'],['fav',who()+'’s favorites'],['next','Family shortlist'],['new','Not tried yet']].map(([v,l])=>`<button data-a="filt" data-v="${v}" class="${filt===v?'on':''}" aria-pressed="${filt===v}">${E(l)}</button>`).join('')}</div><div class="grid" id="grid">${cards()}</div>`;
+const lineTxt=l=>l.parts.map(p=>(p.a?p.a+' ':'')+p.n).join(' + ');
+const vRecipe=r=>{const n=srv(r),f=n/r.serves,lg=cooked(r.id),me=(S.rev[r.id]||{})[who()]||{s:0,t:''};
+ return`<button class="link" data-a="go" data-v="recipes">← All recipes</button><section class="hero"><div class="art">${art(r)}</div><div><h1>${E(r.name)}</h1><p class="soft" style="margin-top:10px">${E(r.tag)} · ${hm(total(r))}${r.src?` · <a href="${E(r.src)}" target="_blank" rel="noopener" style="color:inherit">Original recipe</a>`:''} · ${lg.length?'Cooked '+lg.length+'×'+(lg[0].at?', last on '+day(lg[0].at):''):'Not tried yet'}</p>
+<div class="row"><button class="main" data-a="go" data-v="cook-${E(r.id)}">Start cooking</button><button data-a="toplan" data-v="${E(r.id)}">Add to dinner plan</button></div>
+<div class="row"><button data-a="fav" data-v="${E(r.id)}" class="${isFav(r.id)?'on':''}" aria-pressed="${isFav(r.id)}">${isFav(r.id)?'♥ Favorite':'♡ Favorite'}</button><button data-a="next" data-v="${E(r.id)}" class="${S.next.includes(r.id)?'on':''}" aria-pressed="${S.next.includes(r.id)}">${S.next.includes(r.id)?'On the shortlist':'Add to shortlist'}</button></div>
+<div class="row"><button data-a="pic" data-v="${E(r.id)}">${S.photo[r.id]?'Change photo':'Add photo'}</button>${S.photo[r.id]?`<button data-a="nopic" data-v="${E(r.id)}">Remove photo</button>`:''}<button data-a="edit" data-v="${E(r.id)}">Edit recipe</button></div></div></section>
+<div class="cols"><section><div class="row"><h2>Ingredients</h2><span class="stepper push"><button data-a="serv" data-v="-1" aria-label="Fewer servings"${n<=1?' disabled':''}>−</button><b>${n} serving${n>1?'s':''}</b><button data-a="serv" data-v="1" aria-label="More servings"${n>=40?' disabled':''}>+</button></span></div>
+${f!==1?`<p class="note">Written for ${r.serves}. Amounts are scaled, but times are not: ${f>1?'a bigger batch may need a second pan and longer cooking':'a smaller batch may cook faster'}, so check early. <button class="link" data-a="serv" data-v="0">Back to ${r.serves}</button></p>`:''}
+<ul class="ing">${lines(r).map(l=>`<li><b>${l.parts.length>1?'Mix':E(l.parts[0].a)}</b><span>${l.o?`<mark>${E(l.parts.length>1?lineTxt(l):l.parts[0].n)}</mark><br><small class="soft">instead of ${E(l.g.n)}. ${E(l.o.t)}</small>`:E(l.g.n)}</span><button data-a="swap" data-v="${l.i}" aria-label="Swap ${E(l.g.n)}">${l.o?'Change':'Swap'}</button></li>`).join('')}</ul></section>
+<section><h2>Method</h2><ol class="steps">${r.steps.map(s=>`<li>${stepText(r,s)} <span class="soft">${s.m} min${s.w?', hands-off':''}</span></li>`).join('')}</ol></section></div>
+<div class="cols"><section><h2>Family reviews</h2><div class="rev"><b>${E(who())}</b><div class="stars" role="group" aria-label="Your rating">${[1,2,3,4,5].map(i=>`<button data-a="star" data-v="${i}" class="${i<=me.s?'lit':''}" aria-label="${i} star${i>1?'s':''}" aria-pressed="${i===me.s}">★</button>`).join('')}</div><textarea id="note" rows="2" aria-label="Your notes" placeholder="What would you change next time?">${E(me.t)}</textarea></div>
+${Object.entries(S.rev[r.id]||{}).filter(([p,x])=>p!==who()&&(x.s||x.t)).map(([p,x])=>`<div class="rev"><b>${E(p)}</b> <span style="color:var(--red)" aria-label="${x.s} of 5">${'★'.repeat(x.s)}</span><p>${E(x.t)}</p></div>`).join('')}</section>
+<section><div class="row"><h2>Times we made it</h2><button class="push" data-a="log" data-v="${E(r.id)}">Log a time</button></div>${lg.map(l=>`<div class="rev row"><span style="flex:1">${l.at?day(l.at):'Date not known'} · ${E(l.by)} · ${l.n} serving${l.n>1?'s':''}${l.sw?`<br><small class="soft">Swapped: ${E(l.sw)}</small>`:''}</span><button data-a="unlog" data-v="${S.log.indexOf(l)}" aria-label="Remove this entry">Remove</button></div>`).join('')||'<p class="rev soft">Nothing yet. Log a past meal, or finish cook mode to add one.</p>'}</section></div>`};
+const vCook=r=>{const i=Math.min(S.step[r.id]||0,r.steps.length-1),s=r.steps[i],nx=r.steps[i+1],need=stepIng(r,s);
+ const tips=need.filter(l=>l.o&&l.o.t);
+ return`<div class="cook"><div class="row"><button data-a="go" data-v="r-${E(r.id)}">Close</button><b>${E(r.name)}, ${srv(r)} servings</b><span class="soft push" id="awake"></span></div><div class="bar"><i style="width:${(i+1)/r.steps.length*100}%"></i></div>
+<p class="soft" style="margin-top:12px">Step ${i+1} of ${r.steps.length}</p><p class="big">${stepText(r,s)}</p>${need.length?`<ul class="need">${need.map(l=>`<li>${E(lineTxt(l))}</li>`).join('')}</ul>`:''}${tips.map(l=>`<p class="note" style="margin:0 0 16px">${E(l.o.t)}</p>`).join('')}
+${s.w?`<div><button class="main" style="font-size:20px;min-height:60px;padding:0 26px" data-a="timer" data-v="${i}">Start ${s.m}:00 timer</button></div>`:''}
+<div style="margin-top:auto;padding-top:28px">${nx?`<p class="soft" style="margin-bottom:12px">Next: ${stepText(r,nx)}</p>`:''}<div class="row"><button data-a="step" data-v="-1" style="min-height:60px"${i?'':' disabled'}>Back</button>${nx?`<button class="${s.w?'':'main'} push" data-a="step" data-v="1" style="min-height:60px;min-width:150px">Next step</button>`:`<button class="main push" data-a="done" style="min-height:60px">Finish and log it</button>`}</div></div></div>`};
+const lanes=(sc,ids,now)=>`<div class="chart"><p><span class="key"></span> Hands-on &nbsp; <span class="key w"></span> Cooking or resting</p>${ids.map(R).filter(Boolean).map(r=>`<div style="margin-top:12px"><b>${E(r.name)}</b><div class="lane">${sc.ev.filter(e=>e.r===r.id).map(e=>`<i class="${e.w?'':'act'}" style="left:${e.a/sc.len*100}%;width:${(e.b-e.a)/sc.len*100}%" title="${E(r.steps[e.i].t)}"></i>`).join('')}${now?'<u class="nowline"></u>':''}</div></div>`).join('')}</div>`;
+const dinner=()=>{const[h,m]=S.at.split(':').map(Number),d=new Date();d.setHours(h,m,0,0);return d.getTime()};
+const vPlan=()=>{if(S.run)return vRun();const ids=S.plan.filter(R),sc=schedule(ids),end=dinner(),st=end-sc.len*6e4,late=st<Date.now(),z=late?Date.now():st;
+ return`<h1>Dinner plan</h1><p class="soft" style="margin-top:8px">Pick the dishes and when you want to eat. The steps are worked back so everything finishes together, for one cook.</p>
+<div class="row" style="margin-top:18px">${S.recipes.map(r=>`<button data-a="pick" data-v="${E(r.id)}" class="${ids.includes(r.id)?'on':''}" aria-pressed="${ids.includes(r.id)}">${E(r.name)}</button>`).join('')}</div>
+${ids.length?`<div class="row" style="margin-top:18px"><label for="at"><b>Dinner at</b></label><input id="at" type="time" value="${E(S.at)}" style="width:150px"><button class="main" data-a="run" data-v="1">${late?'Start now':'Follow this plan'}</button><button data-a="run" data-v="60">Quick preview</button></div>
+<p style="margin-top:12px">${late?`${clock(end)} is too soon today. Start now and dinner is at <b>${clock(z+sc.len*6e4)}</b>.`:`Start at <b>${clock(st)}</b>. It takes ${hm(sc.len)}.`} <span class="soft">Quick preview runs one minute per second.</span></p>
+${lanes(sc,ids)}<h2 style="margin-top:30px">Every step in order</h2><ul class="when">${sc.ev.map(e=>`<li><b>${clock(z+e.a*6e4)}</b><span>${stepText(R(e.r),R(e.r).steps[e.i])} <span class="soft">${E(R(e.r).name)}, ${e.b-e.a} min</span></span></li>`).join('')}</ul>`:'<p class="note">Pick at least one dish above.</p>'}`};
+const T=()=>((S.run.paused||Date.now())-S.run.z)/6e4*S.run.speed;
+const vRun=()=>{const ids=S.run.ids;return`<div class="row"><h1>Dinner plan</h1><button class="push" data-a="stop">End plan</button></div><div class="live" id="live"></div><div class="row" style="margin-top:14px"><button data-a="pause" id="pz">${S.run.paused?'Resume':'Pause'}</button><button data-a="late">Running 2 min late</button><span class="soft">Running late moves every later prompt, including food already in the oven, so check it.</span></div>${lanes(S.run.sc,ids,true)}`};
+let liveSig='';
+const drawRun=()=>{const el=$('live');if(!S.run)return;const{sc}=S.run,t=T(),tx=e=>stepText(R(e.r),R(e.r).steps[e.i]);
+ const act=sc.ev.filter(e=>!e.w),k=act.filter(e=>e.a<=t).length;
+ if(k>(S.run.k||0)&&t<sc.len+.5){S.run.k=k;save();chime(2);$('say').textContent=stepText(R(act[k-1].r),R(act[k-1].r).steps[act[k-1].i],1)}
+ if(!el)return;document.querySelectorAll('.nowline').forEach(u=>u.style.left=`calc(${Math.min(100,Math.max(0,t/sc.len*100))}% - 2px)`);
+ const cur=act[k-1],nx=act[k],left=m=>mmss(m*60);let h;
+ if(t>=sc.len)h=`<p>All dishes are done</p><h2>Dinner is ready</h2><button data-a="logall" class="main" style="background:#1f1b16;border-color:#1f1b16;color:#fff">Log these as cooked</button>`;
+ else{const wait=sc.ev.filter(e=>e.w&&e.a<=t&&e.b>t);
+ h=(cur&&cur.b>t?`<p>Now, ${E(R(cur.r).name)}</p><h2>${tx(cur)}</h2>${(n=>n.length?`<p>${n.map(l=>E(lineTxt(l))).join(', ')}</p>`:'')(stepIng(R(cur.r),R(cur.r).steps[cur.i]))}`:`<p>Hands free</p><h2>${nx?'Nothing to do for '+left(nx.a-t):'Almost there'}</h2>`)
+ +wait.map(e=>`<p><b>${E(R(e.r).name)}:</b> ${tx(e)} <b>${left(e.b-t)}</b> left</p>`).join('')+(nx?`<p><b>Next in ${left(nx.a-t)}:</b> ${tx(nx)} (${E(R(nx.r).name)})</p>`:'')}
+ if(h!==liveSig){liveSig=h;el.innerHTML=h}};
+
+// ---------- sound, timers, screen wake
+let ac,lock;const sound=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}};
+const chime=n=>{if(!ac)return;try{for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.28;o.frequency.value=i%2?1050:800;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.24);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.26)}}catch{}};
+const wake=async on=>{try{if(on&&!lock&&navigator.wakeLock){lock=await navigator.wakeLock.request('screen');lock.onrelease=()=>{lock=null}}else if(!on&&lock){await lock.release();lock=null}}catch{lock=null}if($('awake'))$('awake').textContent=lock?'Screen stays on':'Turn off auto-lock while cooking'};
+let dockSig='',lastRing=0;
+const tick=()=>{const now=Date.now(),d=$('dock');const sig=S.timers.map(t=>t.id+(t.left!=null?'p':t.end<=now?'r':'')).join();
+ if(sig!==dockSig){dockSig=sig;d.hidden=!S.timers.length;d.innerHTML='<div class="wrap">'+S.timers.map(t=>{const r=t.left==null&&t.end<=now;if(r)$('say').textContent=t.name+' timer done. '+t.next;return`<div class="t ${r?'ring':''}"><b class="c" id="c${t.id}"></b><span><b>${E(t.name)}</b><br>${E(r?(t.next?'Now: '+t.next:'Timer done'):t.what)}</span>${r?`<button data-a="tdel" data-v="${t.id}">Stop alarm</button>`:`<button data-a="tplus" data-v="${t.id}">+1 min</button><button data-a="tpause" data-v="${t.id}">${t.left!=null?'Resume':'Pause'}</button><button data-a="tdel" data-v="${t.id}">Cancel</button>`}</div>`}).join('')+'</div>'}
+ let ring=false;for(const t of S.timers){const l=t.left!=null?t.left:(t.end-now)/1e3;if($('c'+t.id))$('c'+t.id).textContent=l<=0?'Done':mmss(l);if(l<=0)ring=true}
+ if(ring&&now-lastRing>2500){lastRing=now;chime(3)}drawRun()};
+
+// ---------- routing and actions
+const route=()=>decodeURIComponent(location.hash.slice(1))||'recipes';
+const draw=()=>{const h=route(),r=R(h.replace(/^(r|cook)-/,''));liveSig='';
+ $('app').innerHTML=h==='plan'?vPlan():r&&h.startsWith('cook-')?vCook(r):r&&h.startsWith('r-')?vRecipe(r):vList();
+ $('navp').setAttribute('aria-current',h==='plan'?'page':'false');$('navr').setAttribute('aria-current',h==='plan'?'false':'page');
+ $('who').innerHTML=PEOPLE.map(p=>`<option${p===S.who?' selected':''}>${p}</option>`).join('');
+ wake(h.startsWith('cook-')||!!S.run);tick()};
+addEventListener('hashchange',()=>{draw();scrollTo(0,0)});
+let tt;const toast=(m,undo)=>{last=undo||null;$('toast').innerHTML=`<span>${E(m)}</span>${undo?'<button data-a="undo">Undo</button>':''}`;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,undo?7000:3000)};
+const flip=(a,v)=>a.includes(v)?a.filter(x=>x!==v):[...a,v];
+const swapsNow=r=>lines(r).filter(l=>l.o).map(l=>l.parts.map(p=>p.n).join(' + ')+' for '+word(l.g)).join('; ');
+const logIt=r=>{const e={id:Date.now()+r.id,r:r.id,at:Date.now(),by:who(),n:srv(r),sw:swapsNow(r)};S.log.unshift(e);S.next=S.next.filter(x=>x!==r.id);return e};
+const rid=()=>route().replace(/^(r|cook)-/,'');
+const UN=['','tsp','tbsp','cup','oz','lb','g','ml'];
+const drawEdit=()=>{const d=S.draft;$('dlg').innerHTML=`<h2>${d.id?'Edit recipe':d.fresh?'Check the import':'Add recipe'}</h2>${d.fresh?'<p class="note">Read from the text you pasted. Check the amounts, and the minutes most of all: steps with no time given were set to 5.</p>':''}<label>Name<input id="en" value="${E(d.name)}" maxlength="80"></label><div class="row"><label style="flex:1">Type<select id="et">${['Main','Side','Breakfast','Dessert','Snack'].map(x=>`<option${x===d.tag?' selected':''}>${x}</option>`).join('')}</select></label><label style="flex:1">Servings<input id="es" type="number" min="1" max="40" value="${E(d.serves)}"></label></div><label>Link to the original (optional)<input id="el" type="url" value="${E(d.src||'')}"></label>
+<h3 style="margin-top:22px">Ingredients</h3>${d.ing.map((g,i)=>`<div class="er"><input id="iq${i}" inputmode="decimal" aria-label="Amount" placeholder="1.5" value="${E(g.q)}"><select id="iu${i}" aria-label="Unit">${UN.map(u=>`<option value="${u}"${u===g.u?' selected':''}>${u||'each'}</option>`).join('')}</select><input id="in${i}" aria-label="Ingredient" placeholder="Ingredient" value="${E(g.n)}"><button data-a="di" data-v="${i}" aria-label="Remove ingredient">×</button></div>`).join('')}<button data-a="ai" style="margin-top:10px">Add ingredient</button>
+<h3 style="margin-top:22px">Steps</h3>${d.steps.map((s,i)=>`<div class="es"><textarea id="st${i}" rows="2" aria-label="Step ${i+1}" placeholder="What to do">${E(s.t)}</textarea><input id="sm${i}" type="number" min="1" max="1440" aria-label="Minutes" value="${E(s.m)}"><label><input type="checkbox" id="sw${i}"${s.w?' checked':''}> Hands-off</label><button data-a="ds" data-v="${i}" aria-label="Remove step">×</button></div>`).join('')}<button data-a="as" style="margin-top:10px">Add step</button><p class="soft" style="margin-top:8px">The number is minutes. Hands-off steps get a timer.</p>
+<p id="err" role="alert" style="color:var(--red);font-weight:700;margin-top:12px"></p><div class="row" style="margin-top:12px"><button class="main" data-a="saverec">Save recipe</button><button data-a="closeedit">Cancel</button>${d.id?'<button class="push" data-a="delrec">Delete recipe</button>':''}</div>`;if(!$('dlg').open)$('dlg').showModal()};
+const num=s=>{s=String(s).trim();const m=s.match(/^(?:(\d+)\s+)?(\d+)\/(\d+)$/);return m?(+m[1]||0)+m[2]/m[3]:parseFloat(s.replace(',','.'))};
+const readEdit=()=>{const d=S.draft;if(!d||!$('en'))return;d.name=$('en').value;d.tag=$('et').value;d.serves=$('es').value;d.src=$('el').value;d.ing.forEach((g,i)=>{g.q=$('iq'+i).value;g.u=$('iu'+i).value;const n=$('in'+i).value;if(n!==g.n){g.n=n;delete g.s}});d.steps.forEach((s,i)=>{s.t=$('st'+i).value;s.m=$('sm'+i).value;s.w=$('sw'+i).checked})};
+// ---------- reading a pasted recipe, by rules only
+const link=v=>{v=v.trim();if(!v)return'';try{const u=new URL(v);return/^https?:$/.test(u.protocol)?u.href:false}catch{return false}};
+const VF={'¼':1/4,'½':1/2,'¾':3/4,'⅓':1/3,'⅔':2/3,'⅛':1/8,'⅜':3/8,'⅝':5/8,'⅞':7/8};
+const UM=[['tsp','tsps?|teaspoons?'],['tbsp','tbsps?|tablespoons?'],['cup','cups?'],['oz','oz|ounces?'],['lb','lbs?|pounds?'],['g','g|grams?'],['ml','ml|milliliters?|millilitres?']];
+const clean=t=>t.replace(/^[\s▢□☐•·*\-–—]+/,'').replace(/\s+/g,' ').trim();
+const parseIng=t=>{t=clean(t).replace(/⁄/g,'/');let q=0,m=t.match(/^(\d+)?\s*([¼½¾⅓⅔⅛⅜⅝⅞])|^(\d+)\s+(\d+)\/(\d+)|^(\d+)\/(\d+)|^(\d+(?:\.\d+)?)/);
+ if(m){q=m[2]?(+m[1]||0)+VF[m[2]]:m[3]?+m[3]+m[4]/m[5]:m[6]?m[6]/m[7]:+m[8];t=t.slice(m[0].length).trim().replace(/^(?:-|–|to\s)\s*(?:\d+\s+\d+\/\d+|\d+\/\d+|\d*\s*[¼½¾⅓⅔⅛⅜⅝⅞]|\d+(?:\.\d+)?)\s*/i,'')}
+ let u='';if(m)for(const[k,re]of UM){const x=t.match(new RegExp('^(?:'+re+')\\b\\.?\\s*(?:of\\s+)?','i'));if(x){u=k;t=t.slice(x[0].length);break}}
+ return{q:Math.round(q*1e4)/1e4,u,n:t}};
+const parseStep=t=>{t=clean(t).replace(/^(?:step\s*)?\d+\s*[.):]\s*/i,'');const x=t.match(/(\d+)(?:\s*(?:-|–|to)\s*\d+)?\s*(minutes?|mins?|hours?|hrs?)\b/i);
+ return{t,m:x?Math.max(1,Math.min(1440,x[1]*(/^h/i.test(x[2])?60:1))):5,w:!!x&&/\b(bake|roast|simmer|rest|chill|refrigerate|marinate|rise|steam|braise|let|sit|soak)\b/i.test(t)}};
+const findRecipe=o=>{if(!o||typeof o!=='object')return null;if([].concat(o['@type']||[]).includes('Recipe'))return o;for(const v of Object.values(o)){const f=findRecipe(v);if(f)return f}return null};
+const strip=h=>new DOMParser().parseFromString(String(h??''),'text/html').body.textContent.trim();
+const parseRecipe=raw=>{const d={id:'',name:'',tag:'Main',serves:4,ing:[],steps:[]};
+ if(raw.includes('recipeIngredient')){const b=[...raw.matchAll(/<script[^>]*ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]);for(const j of b.length?b:[raw])try{const o=findRecipe(JSON.parse(j));if(!o)continue;
+  const st=x=>typeof x==='string'?strip(x).split(/\n+/):Array.isArray(x)?x.flatMap(st):x?.itemListElement?st(x.itemListElement):x?.text?[strip(x.text)]:[];
+  d.name=strip(o.name).slice(0,80);d.serves=+(String([].concat(o.recipeYield||4)[0]).match(/\d+/)||[4])[0];d.ing=[].concat(o.recipeIngredient||[]).map(x=>parseIng(strip(x)));d.steps=st(o.recipeInstructions).filter(x=>x.trim()).map(parseStep);return d}catch{}}
+ let sec='';const L0=raw.split(/\r?\n/).map(clean).filter(Boolean),heads=L0.some(l=>/^ingredients\b/i.test(l)&&l.length<40);
+ for(const l of L0){const sv=l.match(/\b(?:serves|servings|yields?|makes)\b\D{0,12}(\d+)/i)||l.match(/(\d+)\s*(?:servings|people)/i);if(sv&&l.length<60){d.serves=Math.max(1,Math.min(40,+sv[1]));if(sec!=='s')continue}
+  if(l.length<40&&/^ingredients\b/i.test(l)){sec='i';continue}if(l.length<40&&/^(instructions|directions|method|steps|preparation|how to make)\b/i.test(l)){sec='s';continue}
+  if(l.length<40&&/^(notes?|nutrition|equipment|video|comments|reviews)\b/i.test(l)){sec='x';continue}
+  if(/^(\d+x\s*)+$|^cook mode|^print\b|^(us customary|metric)|^step \d+$|^\d+$/i.test(l))continue;
+  if(!d.name&&!sec){d.name=l.slice(0,80);continue}
+  if(sec==='i'){if(!/:$/.test(l))d.ing.push(parseIng(l))}else if(sec==='s'){if(!/:$/.test(l))d.steps.push(parseStep(l))}
+  else if(!heads&&sec!=='x'){/^[\d¼½¾⅓⅔⅛]/.test(l)&&!/^\d+\s*[.)]/.test(l)&&l.split(' ').length<13?d.ing.push(parseIng(l)):d.ing.length&&d.steps.push(parseStep(l))}}
+ return d};
+let picFor;const file=document.createElement('input');file.type='file';file.accept='image/*';
+file.onchange=()=>{const f=file.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const old=S.photo[picFor];S.photo[picFor]=c.toDataURL('image/jpeg',.75);URL.revokeObjectURL(u);if(!save()){old?S.photo[picFor]=old:delete S.photo[picFor];toast('No room left for that photo in this browser')}draw()};im.onerror=()=>toast('That file could not be opened as a photo');im.src=u;file.value=''};
+let sure=0;
+const A={
+go:v=>{if(route()===v)draw();else location.hash=v},
+filt:v=>{filt=v;draw()},
+fav:v=>{S.fav[who()]=flip(S.fav[who()]||[],v);draw()},
+next:v=>{S.next=flip(S.next,v);draw()},
+serv:v=>{const r=R(rid());v==='0'?delete S.serv[r.id]:S.serv[r.id]=Math.max(1,Math.min(40,srv(r)+ +v));draw()},
+star:v=>{const o=S.rev[rid()]=S.rev[rid()]||{},m=o[who()]=o[who()]||{s:0,t:''};m.s=m.s===+v?0:+v;draw()},
+log:v=>{const r=R(v),d=new Date(),iso=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');$('dlg').innerHTML=`<h2>When did you make ${E(r.name)}?</h2><label>Date<input id="ld" type="date" max="${iso}" value="${iso}"></label><label class="row" style="gap:8px;min-height:44px"><input id="lu" type="checkbox" style="width:22px;min-height:22px"> I don’t remember the date</label><div class="row"><label style="flex:1">Who cooked<select id="lw">${PEOPLE.map(p=>`<option${p===who()?' selected':''}>${p}</option>`).join('')}</select></label><label style="flex:1">Servings<input id="ln" type="number" min="1" max="40" value="${srv(r)}"></label></div><p id="lerr" role="alert" style="color:var(--red);font-weight:700;margin-top:10px"></p><div class="row" style="margin-top:12px"><button class="main" data-a="savelog" data-v="${E(v)}">Save</button><button data-a="close">Cancel</button></div>`;$('dlg').showModal()},
+savelog:v=>{const u=$('lu').checked,ds=$('ld').value,n=Math.round(+$('ln').value);let at=null;if(!u){const[y,m,d]=ds.split('-').map(Number);at=new Date(y,m-1,d,12).getTime();const t=new Date();if(!ds||isNaN(at)||at>new Date(t.getFullYear(),t.getMonth(),t.getDate(),12).getTime()){$('lerr').textContent='Pick today or an earlier date.';return}}
+ if(!(n>0&&n<=40)){$('lerr').textContent='Servings must be 1 to 40.';return}const e={id:Date.now()+v,r:v,at,by:$('lw').value,n,sw:''};S.log.unshift(e);$('dlg').close();draw();toast('Logged',()=>{S.log=S.log.filter(x=>x.id!==e.id)})},
+unlog:v=>{const[e]=S.log.splice(+v,1);draw();toast('Entry removed',()=>S.log.splice(+v,0,e))},
+imp:()=>{$('dlg').innerHTML=`<h2>Import from a website</h2><p class="note">This prototype can’t open other websites, so paste the recipe text too. The finished app will need only the link.</p><label>Recipe link<input id="il" type="url" inputmode="url" placeholder="https://"></label><label>Recipe text<textarea id="ix" rows="9" placeholder="On the recipe page, select from the title to the last step. Copy, then paste here."></textarea></label><p id="ierr" role="alert" style="color:var(--red);font-weight:700;margin-top:10px"></p><div class="row" style="margin-top:12px"><button class="main" data-a="doimp">Read recipe</button><button data-a="close">Cancel</button></div>`;$('dlg').showModal()},
+doimp:()=>{const src=link($('il').value);if(src===false){$('ierr').textContent='That link should start with https://';return}const d=parseRecipe($('ix').value);if(!d.ing.length&&!d.steps.length){$('ierr').textContent='No ingredients or steps found. Paste the text from the recipe page.';return}
+ if(!d.ing.length)d.ing=[{q:1,u:'',n:''}];if(!d.steps.length)d.steps=[{t:'',m:5,w:false}];d.src=src;d.fresh=1;S.draft=d;drawEdit()},
+toplan:v=>{if(!S.plan.includes(v))S.plan.push(v);A.go('plan')},
+pick:v=>{S.plan=flip(S.plan,v);draw()},
+pic:v=>{picFor=v;file.click()},
+nopic:v=>{const p=S.photo[v];delete S.photo[v];draw();toast('Photo removed',()=>{S.photo[v]=p})},
+swap:v=>{const r=R(rid()),l=lines(r)[v],g=l.g,f=srv(r)/r.serves,o=opts(g.n);$('dlg').innerHTML=`<h2>Swap ${E(g.n)}</h2><p class="soft" style="margin-top:6px">Recipe uses ${E(amt(g.q*f,g.u))}</p>${o.map((x,i)=>`<button class="opt" data-a="setswap" data-v="${v}:${i}"><b>${E(x[0])}</b><br>${E(x[1].map(([m,u,n])=>amt(g.q*f*m,u??g.u)+' '+n).join(' + '))}<br><span class="soft">${E(x[2])}</span></button>`).join('')||'<p class="note">No built-in swap for this one yet. Add your own below.</p>'}
+<h3 style="margin-top:20px">Use something else</h3><div class="row" style="align-items:end"><label style="flex:2 1 180px">Ingredient<input id="cn" maxlength="60"></label><label style="flex:1 1 130px">Amount<select id="cm">${[[.5,'Half as much'],[.75,'Three quarters'],[1,'Same amount'],[1.5,'1½ times'],[2,'Twice as much']].map(([m,t])=>`<option value="${m}"${m===1?' selected':''}>${t}</option>`).join('')}</select></label><button data-a="own" data-v="${v}">Use it</button></div><div class="row" style="margin-top:20px">${l.o?`<button data-a="unswap" data-v="${v}">Go back to ${E(word(g))}</button>`:''}<button data-a="close">Close</button></div>`;$('dlg').showModal()},
+setswap:v=>{const[i,j]=v.split(':').map(Number),r=R(rid()),x=opts(r.ing[i].n)[j];(S.swap[r.id]=S.swap[r.id]||{})[i]={p:x[1],t:x[2]};$('dlg').close();draw()},
+own:v=>{const n=$('cn').value.trim();if(!n){$('cn').focus();return}(S.swap[rid()]=S.swap[rid()]||{})[v]={p:[[+$('cm').value,null,n]],t:''};$('dlg').close();draw()},
+unswap:v=>{delete S.swap[rid()][v];$('dlg').close();draw()},
+close:()=>$('dlg').close(),
+step:v=>{const r=rid();S.step[r]=Math.max(0,(S.step[r]||0)+ +v);draw();scrollTo(0,0)},
+timer:v=>{const r=R(rid()),s=r.steps[v],n=r.steps[+v+1];S.timers.push({id:Date.now(),name:r.name,what:stepText(r,s,1),next:n?stepText(r,n,1):'',end:Date.now()+s.m*6e4});if(n)S.step[r.id]=+v+1;draw()},
+tdel:v=>{S.timers=S.timers.filter(t=>t.id!=v);tick()},
+tplus:v=>{const t=S.timers.find(t=>t.id==v);t.left!=null?t.left+=60:t.end+=6e4;tick()},
+tpause:v=>{const t=S.timers.find(t=>t.id==v);if(t.left!=null){t.end=Date.now()+t.left*1e3;delete t.left}else t.left=(t.end-Date.now())/1e3;tick()},
+done:()=>{const r=R(rid());logIt(r);delete S.step[r.id];A.go('r-'+r.id);toast('Logged. How was it? Add a rating below.')},
+run:v=>{const ids=S.plan.filter(R),sc=schedule(ids),st=dinner()-sc.len*6e4;S.run={ids,sc,speed:+v,z:v==='1'?Math.max(Date.now(),st):Date.now(),k:0};draw();scrollTo(0,0)},
+pause:()=>{const r=S.run;if(r.paused){r.z+=Date.now()-r.paused;delete r.paused}else r.paused=Date.now();$('pz').textContent=r.paused?'Resume':'Pause';tick()},
+late:()=>{S.run.z+=2*6e4/S.run.speed;tick()},
+stop:()=>{const r=S.run;S.run=null;draw();toast('Plan ended',()=>{S.run=r})},
+logall:()=>{S.run.ids.map(R).filter(Boolean).forEach(logIt);S.run=null;A.go('recipes');toast('Logged for the family')},
+edit:v=>{S.draft=v?JSON.parse(JSON.stringify(R(v))):{id:'',name:'',tag:'Main',serves:4,ing:[{q:1,u:'',n:''},{q:1,u:'cup',n:''}],steps:[{t:'',m:5,w:false}]};drawEdit()},
+ai:()=>{readEdit();S.draft.ing.push({q:1,u:'',n:''});drawEdit();$('in'+(S.draft.ing.length-1)).focus()},
+as:()=>{readEdit();S.draft.steps.push({t:'',m:5,w:false});drawEdit();$('st'+(S.draft.steps.length-1)).focus()},
+di:v=>{readEdit();S.draft.ing.splice(v,1);drawEdit()},ds:v=>{readEdit();S.draft.steps.splice(v,1);drawEdit()},
+closeedit:()=>{S.draft=null;$('dlg').close()},
+saverec:()=>{readEdit();const d=JSON.parse(JSON.stringify(S.draft));d.name=d.name.trim();d.serves=Math.round(+d.serves);d.ing=d.ing.filter(g=>g.n.trim()).map(g=>({...g,q:String(g.q).trim()===''?0:num(g.q)}));d.steps=d.steps.filter(s=>s.t.trim()).map(s=>({...s,m:Math.round(+s.m)}));
+ const src=link(d.src||'');const bad=src===false?'The link should start with https://':!d.name?'Give the recipe a name.':!(d.serves>0&&d.serves<=40)?'Servings must be 1 to 40.':!d.ing.length?'Add at least one ingredient.':d.ing.some(g=>!(g.q>=0&&isFinite(g.q)))?'Amounts must be numbers, like 1.5 or 1 1/2.':!d.steps.length?'Add at least one step.':d.steps.some(s=>!(s.m>0&&s.m<=1440))?'Each step needs minutes, 1 or more.':'';
+ if(bad){$('err').textContent=bad;return}
+ d.src=src;delete d.fresh;if(d.id){const i=S.recipes.findIndex(r=>r.id===d.id);if(JSON.stringify(S.recipes[i].ing.map(g=>g.n))!==JSON.stringify(d.ing.map(g=>g.n)))delete S.swap[d.id];S.recipes[i]=d;delete S.step[d.id]}else{d.id='u'+Date.now();S.recipes.push(d)}
+ S.draft=null;$('dlg').close();A.go('r-'+d.id);toast('Recipe saved')},
+delrec:()=>{const id=S.draft.id,r=R(id),i=S.recipes.indexOf(r),pl=S.plan;S.recipes=S.recipes.filter(x=>x!==r);S.plan=S.plan.filter(x=>x!==id);if(S.run?.ids.includes(id))S.run=null;S.draft=null;$('dlg').close();A.go('recipes');toast('Recipe deleted',()=>{S.recipes.splice(i,0,r);S.plan=pl})},
+undo:()=>{const u=last;last=null;$('toast').hidden=true;if(u){u();draw()}},
+reset:()=>{if(Date.now()-sure<5000){S=seed();sure=0;dockSig='x';A.go('recipes');toast('Sample data restored')}else{sure=Date.now();toast('Tap reset again to erase your changes')}}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;sound();A[b.dataset.a](b.dataset.v);save()});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'){q=t.value;$('grid').innerHTML=cards()}else if(t.id==='note'){const o=S.rev[rid()]=S.rev[rid()]||{};(o[who()]=o[who()]||{s:0,t:''}).t=t.value;save()}else if(S.draft&&t.closest('#dlg')){readEdit();save()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='who'){S.who=t.value;draw()}else if(t.id==='sort'){sort=t.value;$('grid').innerHTML=cards()}else if(t.id==='at'&&t.value){S.at=t.value;draw()}else return;save()});
+$('dlg').addEventListener('cancel',()=>{S.draft=null;save()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake(route().startsWith('cook-')||!!S.run);tick()}});
+draw();if(S.draft)drawEdit();setInterval(tick,250);
+}
+</script>
+</body>
+</html>

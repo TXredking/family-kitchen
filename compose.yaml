@@ -1,0 +1,14 @@
+services:
+  kitchen:
+    build: .
+    restart: unless-stopped
+    # Only this machine can reach it. Put Tailscale or another HTTPS proxy in front.
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - kitchen-data:/data
+volumes:
+  kitchen-data:

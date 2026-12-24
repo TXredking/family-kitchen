@@ -1,0 +1,37 @@
+{
+	"name": "family-kitchen",
+	"version": "0.1.0",
+	"private": true,
+	"license": "MIT",
+	"type": "module",
+	"imports": {
+		"#lib": "./src/lib/index.js",
+		"#lib/*": "./src/lib/*"
+	},
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"start": "node --env-file-if-exists=.env scripts/start.mjs",
+		"test": "vitest run",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"prepare": "svelte-kit sync || echo ''",
+		"backup": "node --env-file-if-exists=.env scripts/backup.mjs"
+	},
+	"devDependencies": {
+		"@fontsource-variable/hanken-grotesk": "^5.3.1",
+		"@fontsource/gabarito": "^5.3.1",
+		"@sveltejs/adapter-node": "^6.0.8",
+		"@sveltejs/kit": "^3.2.0",
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@types/node": "^24.19.5",
+		"svelte": "^5.57.3",
+		"svelte-check": "^4.7.8",
+		"typescript": "^6.0.3",
+		"vite": "^8.3.8",
+		"vitest": "^5.1.2"
+	},
+	"description": "Family recipes, cook mode and dinner timing for a kitchen tablet",
+	"engines": {
+		"node": ">=22.17"
+	}
+}
