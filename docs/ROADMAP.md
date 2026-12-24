@@ -23,6 +23,8 @@ Built 2026-12-24:
 - The Add to Kitchen shortcut in Safari's Share menu ([SHORTCUT.md](SHORTCUT.md))
 - Recipe parts ("For the icing") kept apart, read from WP Recipe Maker, Tasty Recipes and schema.org sections, or from headings in pasted text
 - Amounts edited as fractions (1/3, 1 1/2), not decimals; "2 and 1/4 cups" read as 2¼
+- Pages with no recipe data (Shopify blogs, Substack) read from the post's own text, marked as a guess; tracking tags removed from saved links
+- Tools a recipe needs, read on import (see Phase 3, item 6)
 
 **Next: a photo of a cookbook page.** Approved for planning on 2026-12-24, as an exception to "no AI in regular use":
 
@@ -47,7 +49,8 @@ Built 2026-12-24:
 3. Barcode scanning with the camera and Open Food Facts, cached
 4. Deduct on cooking, shown as a list to confirm
 5. Shopping list by aisle, filled from recipes minus stock
-6. Receipts as a source: forward a digital grocery receipt by email, or photograph a paper one, and the items are added to stock for one confirm. Each receipt also dates a purchase, which phase 4 uses to learn how often things are bought. (Folded in 2026-12-24 from a separate pantry-from-receipts idea.)
+6. Tools in the kitchen: the devices and special pans you own, so recipes can be filtered to what you can make with your ingredients and your tools. Recipes already record the tools they need (`recipe_tools`, built 2026-12-24).
+7. Receipts as a source: forward a digital grocery receipt by email, or photograph a paper one, and the items are added to stock for one confirm. Each receipt also dates a purchase, which phase 4 uses to learn how often things are bought. (Folded in 2026-12-24 from a separate pantry-from-receipts idea.)
 
 **Done when:** after a grocery trip, putting items in takes under 3 minutes for 20 items, and the list is still right two weeks later.
 

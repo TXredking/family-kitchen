@@ -77,6 +77,7 @@
 	<section>
 		<div class="row"><h2>Ingredients</h2><span class="row push servings"><button aria-label="Fewer servings" disabled={servings <= 1} onclick={() => setServings(servings - 1)}>−</button><b>{servings} serving{servings > 1 ? 's' : ''}</b><button aria-label="More servings" disabled={servings >= 40} onclick={() => setServings(servings + 1)}>+</button></span></div>
 		{#if servings !== r.serves}<p class="note scaled">Written for {r.serves}. Amounts are scaled, but times are not: {servings > r.serves ? 'a bigger batch may need a second pan and longer cooking' : 'a smaller batch may cook faster'}, so check early. <button class="link" onclick={() => delete kitchen.s.servings[r.id]}>Back to {r.serves}</button></p>{/if}
+		{#if r.tools?.length}<p class="tools"><b>You’ll need:</b> {r.tools.join(', ')}</p>{/if}
 		{#each bySection(ls, (l) => l.ingredient.section) as part, p (p)}
 			{#if part.title}<h3 class="part">{part.title}</h3>{/if}
 			<ul class="list ings">
@@ -157,7 +158,7 @@
 	.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:30px;align-items:center}
 	.hero img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px}
 	.servings{gap:4px}.servings button{width:44px;padding:0;font-size:22px}.servings b{min-width:96px;text-align:center}
-	.scaled{margin-top:12px}.amt{flex:0 0 88px}.part{margin-top:22px}
+	.scaled{margin-top:12px}.amt{flex:0 0 88px}.part{margin-top:22px}.tools{margin-top:12px}
 	ol{padding-left:26px;margin:12px 0 0}ol li{padding:9px 0 9px 6px}ol li::marker{font-weight:700;color:var(--red)}
 	.review{border-top:1px solid var(--line);padding:12px 0;margin-top:12px}.review textarea{margin-block:4px 10px}
 	.stars{display:flex}.stars button{border:0;background:none;padding:0;width:42px;font-size:30px;color:var(--line)}

@@ -1,4 +1,5 @@
 import { formatAmount } from './amounts.ts';
+import { cleanTools } from './tools.ts';
 import { KINDS, UNITS, type Ingredient, type RecipeInput, type Step, type Swap, type SwapChoices } from './types.ts';
 
 export interface Line {
@@ -97,7 +98,8 @@ export function validateRecipe(raw: unknown): { recipe: RecipeInput } | { error:
 		steps.push({ text, minutes, handsOff: !!s.handsOff, tight: !!s.tight, loose: !!s.loose, ...(section && { section }) });
 	}
 	if (!steps.length) return { error: 'Add at least one step.' };
-	return { recipe: { name, kind: KINDS.find((k) => k === r.kind) ?? 'Main', serves, sourceUrl, ingredients, steps } };
+	const tools = cleanTools((Array.isArray(r.tools) ? r.tools : []).filter((t) => typeof t === 'string'));
+	return { recipe: { name, kind: KINDS.find((k) => k === r.kind) ?? 'Main', serves, sourceUrl, ingredients, steps, ...(tools.length && { tools }) } };
 }
 
 export function isWebUrl(text: string): boolean {
@@ -117,4 +119,16 @@ export function pastedLink(text: string): string {
 	if (t.length > 600 || t.split('\n').length > 4) return '';
 	const m = t.match(/https?:\/\/[^\s<>"']+/i);
 	return m && isWebUrl(m[0].replace(/[).,!?]+$/, '')) ? m[0].replace(/[).,!?]+$/, '') : '';
+}
+
+/** A link without tracking tags (utm_*, fbclid and the like), so the same page is recognised again. */
+export function cleanUrl(link: string): string {
+	try {
+		const u = new URL(link);
+		for (const k of [...u.searchParams.keys()]) if (/^(utm_|fbclid$|gclid$|mc_[ce]id$|isFreemail$|publication_id$|post_id$|r$|triedRedirect$)/i.test(k)) u.searchParams.delete(k);
+		if (u.hash.startsWith('#wprm') || u.hash.startsWith('#recipe')) u.hash = '';
+		return u.href;
+	} catch {
+		return link;
+	}
 }

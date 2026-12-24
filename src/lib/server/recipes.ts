@@ -29,6 +29,11 @@ type Row = Record<string, string | number | null>;
 function hydrate(db: DatabaseSync, rows: Row[]): RecipeCard[] {
 	const ing = db.prepare('SELECT qty, unit, name, word, section FROM recipe_ingredients WHERE recipe_id = ? ORDER BY position');
 	const st = db.prepare('SELECT text, minutes, hands_off, tight, loose, section FROM recipe_steps WHERE recipe_id = ? ORDER BY position');
+	const tl = db.prepare('SELECT name FROM recipe_tools WHERE recipe_id = ? ORDER BY position');
+	const tools = (id: unknown) => {
+		const names = tl.all(id as number).map((t) => t.name as string);
+		return names.length ? { tools: names } : {};
+	};
 	return rows.map((r) => ({
 		id: r.id as number,
 		name: r.name as string,
@@ -43,7 +48,8 @@ function hydrate(db: DatabaseSync, rows: Row[]): RecipeCard[] {
 		timesCooked: r.times as number,
 		lastCooked: r.last as string | null,
 		ingredients: ing.all(r.id).map((g): Ingredient => ({ qty: g.qty as number, unit: g.unit as Unit, name: g.name as string, ...(g.word ? { word: g.word as string } : {}), ...(g.section ? { section: g.section as string } : {}) })),
-		steps: st.all(r.id).map((s): Step => ({ text: s.text as string, minutes: s.minutes as number, handsOff: !!s.hands_off, tight: !!s.tight, loose: !!s.loose, ...(s.section ? { section: s.section as string } : {}) }))
+		steps: st.all(r.id).map((s): Step => ({ text: s.text as string, minutes: s.minutes as number, handsOff: !!s.hands_off, tight: !!s.tight, loose: !!s.loose, ...(s.section ? { section: s.section as string } : {}) })),
+		...tools(r.id)
 	}));
 }
 const CARD = `SELECT r.*,
@@ -69,6 +75,7 @@ export function saveRecipe(db: DatabaseSync, input: RecipeInput, opts: { id?: nu
 			db.prepare("UPDATE recipes SET name = ?, kind = ?, serves = ?, source_url = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?").run(input.name, input.kind, input.serves, input.sourceUrl, id);
 			db.prepare('DELETE FROM recipe_ingredients WHERE recipe_id = ?').run(id);
 			db.prepare('DELETE FROM recipe_steps WHERE recipe_id = ?').run(id);
+			db.prepare('DELETE FROM recipe_tools WHERE recipe_id = ?').run(id);
 		} else {
 			id = Number(db.prepare('INSERT INTO recipes (name, kind, serves, source_url, created_by, art) VALUES (?, ?, ?, ?, ?, ?)').run(input.name, input.kind, input.serves, input.sourceUrl, opts.by ?? null, opts.art ?? '').lastInsertRowid);
 		}
@@ -76,6 +83,8 @@ export function saveRecipe(db: DatabaseSync, input: RecipeInput, opts: { id?: nu
 		input.ingredients.forEach((g, i) => ing.run(id, i, g.qty, g.unit, g.name, g.word ?? '', g.section ?? ''));
 		const st = db.prepare('INSERT INTO recipe_steps (recipe_id, position, text, minutes, hands_off, tight, loose, section) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
 		input.steps.forEach((s, i) => st.run(id, i, s.text, s.minutes, Number(s.handsOff), Number(!!s.tight), Number(!!s.loose), s.section ?? ''));
+		const tl = db.prepare('INSERT INTO recipe_tools (recipe_id, position, name) VALUES (?, ?, ?)');
+		(input.tools ?? []).forEach((t, i) => tl.run(id, i, t));
 		return id;
 	});
 }

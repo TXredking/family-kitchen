@@ -1,5 +1,6 @@
 /** Reads recipes by rules only: schema.org data in a page's HTML, or plain pasted text. */
 import { parseAmount } from './amounts.ts';
+import { cleanTools, findTools } from './tools.ts';
 import type { Ingredient, RecipeInput, Step, Unit } from './types.ts';
 
 const NUM = String.raw`\d+\s+\d+\/\d+|\d+\/\d+|\d*\s*[¼½¾⅓⅔⅛⅜⅝⅞]|\d+(?:\.\d+)?`;
@@ -17,7 +18,7 @@ const tidy = (t: string) => t.replace(/^[\s▢□☐•·*\-–—]+/, '').repla
 /** "1 ½ cups flour" becomes 1.5 cup flour. A range ("1-2 tbsp") keeps the lower number. */
 export function parseIngredient(raw: string): Ingredient {
 	// "2 and 1/4 cups" is 2 1/4 cups.
-	let t = tidy(raw).replace(/^(\d+)\s+and\s+(\d+\/\d+|[¼½¾⅓⅔⅛⅜⅝⅞])/i, '$1 $2');
+	let t = tidy(raw).replace(/^(\d+)\s+and\s+(\d+\/\d+|[¼½¾⅓⅔⅛⅜⅝⅞])/i, '$1 $2').replace(/\b([a-z]+)\(s\)/gi, '$1s');
 	const m = t.match(new RegExp(`^(${NUM})`));
 	if (!m) return { qty: 0, unit: '', name: t };
 	const qty = parseAmount(m[1].replace(/(\d)\s+([¼½¾⅓⅔⅛⅜⅝⅞])/, '$1$2'));
@@ -108,6 +109,13 @@ const servings = (x: unknown) => Math.max(1, Math.min(40, Number(plain(arr(x)[0]
 
 const withSection = <T extends object>(x: T, section?: string): T => (section ? { ...x, section } : x);
 
+/** Tools listed by the page, plus known tools the recipe's name, ingredients and steps mention. */
+function withTools(r: RecipeInput, listed: string[] = []) {
+	const tools = cleanTools([...listed, ...findTools([r.name, ...r.ingredients.map((i) => i.name), ...r.steps.map((s) => s.text)])]);
+	if (tools.length) r.tools = tools;
+	else delete r.tools;
+}
+
 /** One named part is not a split ("Pumpkin bread" for the whole recipe), so it is dropped. */
 function dropLoneSection(r: RecipeInput) {
 	for (const list of [r.ingredients, r.steps] as { section?: string }[][]) if (new Set(list.map((x) => x.section ?? '')).size < 2) list.forEach((x) => delete x.section);
@@ -133,6 +141,9 @@ export function parseHtml(html: string, sourceUrl = ''): RecipeInput | null {
 		out.ingredients = raw.map((x, i) => withSection(parseIngredient(plain(x)), sections?.[i])).filter((i) => i.name);
 		out.steps = instructionLines(o.recipeInstructions).filter((x) => x.text.trim()).map((x) => withSection(parseStep(x.text), x.section));
 		dropLoneSection(out);
+		const listed = arr(o.tool).map((t) => plain(typeof t === 'object' && t ? (t as Json).name ?? (t as Json).text : t));
+		const equipment = [...html.matchAll(/class=["'][^"']*\bwprm-recipe-equipment-name\b[^>]*>([\s\S]*?)<\/(?:div|span|a)>/gi)].map((m) => plain(m[1]));
+		withTools(out, [...listed, ...equipment]);
 		const kind = arr(o.recipeCategory).join(' ');
 		if (/dessert/i.test(kind)) out.kind = 'Dessert';
 		else if (/breakfast|brunch/i.test(kind)) out.kind = 'Breakfast';
@@ -161,9 +172,12 @@ export function parseText(raw: string, sourceUrl = ''): RecipeInput {
 			continue;
 		}
 		if (short && /^ingredients\b/i.test(l)) { part = 'ingredients'; section = sectionName(l.replace(/^ingredients\b[\s:–-]*(?:for\b)?/i, '')); continue; }
-		if (short && /^(instructions|directions|method|steps|preparation|how to make)\b/i.test(l)) { part = 'steps'; section = ''; continue; }
+		if (short && /^(instructions|directions|method|steps|preparation|process|procedure|how to make)\b/i.test(l)) { part = 'steps'; section = ''; continue; }
 		if (short && /^(notes?|nutrition|equipment|video|comments|reviews)\b/i.test(l)) { part = 'skip'; continue; }
 		if (/^(\d+x\s*)+$|^cook mode|^print\b|^(us customary|metric)|^step \d+$|^\d+$/i.test(l)) continue;
+		// The end of a newsletter or blog post: subscribe boxes, share buttons, sign-offs.
+		if (/\b(reader-supported|subscribe to|thanks for reading|leave a comment|sign up for)\b/i.test(l)) { part = 'skip'; continue; }
+		if (/^(subscribe|share|previous|next|like|comment|restack|reply|enjoy|bon app[ée]tit|happy cooking)\b[\s\w!.]{0,14}$/i.test(l)) continue;
 		if (!out.name && !part) { out.name = l.slice(0, 120); continue; }
 		// "For the icing:" or "Icing:" starts a part of the recipe.
 		if (/:$/.test(l) || ((part === 'ingredients' || part === 'steps') && short && /^for the\b/i.test(l))) {
@@ -179,7 +193,55 @@ export function parseText(raw: string, sourceUrl = ''): RecipeInput {
 		}
 	}
 	dropLoneSection(out);
+	withTools(out);
 	return out;
+}
+
+/**
+ * For pages with no recipe data, such as a recipe written as an ordinary blog post: find the
+ * post's own text (not the menu or footer) and read it like pasted text. A best guess, so the
+ * page says so. Each likely container is tried, and the one that reads as the most complete
+ * recipe wins.
+ */
+const CONTAINERS = /<(article|main|div|section)\b[^>]*(?:itemprop=["']articleBody["']|class=["'][^"']*\b(?:entry-content|post-content|post-body|article-content|article__content|article-template__content|blog-post__content|recipe-content|available-content|body markup|rte)\b)[^>]*>|<(article)\b[^>]*>/gi;
+export function parsePageText(html: string, sourceUrl = ''): RecipeInput | null {
+	const page = html.replace(/<(script|style|noscript|svg|template)\b[\s\S]*?<\/\1>/gi, '');
+	const title = pageTitle(html);
+	let best: RecipeInput | null = null;
+	let score = 0;
+	for (const m of [...page.matchAll(CONTAINERS)].slice(0, 40)) {
+		const box = elementFrom(page, m.index!, (m[1] ?? m[2]).toLowerCase());
+		const r = parseText(`${title}\n${htmlToLines(box)}`, sourceUrl);
+		const n = Math.min(r.ingredients.length, 60) + Math.min(r.steps.length, 40);
+		if (r.ingredients.length && r.steps.length && n > score) [best, score] = [r, n];
+	}
+	return best;
+}
+/** The element that starts at `start`, through its matching closing tag. */
+function elementFrom(html: string, start: number, tag: string): string {
+	const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, 'gi');
+	re.lastIndex = start;
+	let depth = 0;
+	for (let m = re.exec(html); m; m = re.exec(html)) {
+		depth += m[1] ? -1 : 1;
+		if (!depth) return html.slice(start, m.index + m[0].length);
+	}
+	return html.slice(start, start + 100000);
+}
+/** Headings, and lines that are bold all the way through ("Chicken Meatballs"), end in a colon so parseText reads them as parts. */
+export const htmlToLines = (box: string) =>
+	decode(box
+		.replace(/<(h[2-6])\b[^>]*>([\s\S]*?)<\/\1>/gi, (_, _t, inner) => `\n${inner.replace(/<[^>]*>/g, ' ').trim().replace(/:?$/, ':')}\n`)
+		.replace(/<p\b[^>]*>\s*<(strong|b)\b[^>]*>([^<]{2,60})<\/\1>\s*<\/p>/gi, (_, _t, inner) => `\n${inner.trim().replace(/:?$/, ':')}\n`)
+		.replace(/<br\s*\/?>|<\/(?:p|li|h[1-6]|div|tr)>/gi, '\n').replace(/<[^>]*>/g, ' '))
+		.split('\n').map((l) => l.replace(/[ \t\u00a0]+/g, ' ').replace(/ ([,.;:!?)])/g, '$1').trim()).filter(Boolean).join('\n');
+function pageTitle(html: string): string {
+	for (const m of html.matchAll(/<script\b[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+		const h = m[1].match(/"headline"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+		if (h) return plain(JSON.parse(`"${h[1]}"`)).slice(0, 120);
+	}
+	const og = html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)/i) ?? html.match(/<title>([^<]+)/i);
+	return og ? plain(og[1]).replace(/\s+[|–-]\s+[^|–-]+$/, '').slice(0, 120) : '';
 }
 
 /** One meal from TheMealDB: ingredients sit in numbered fields, steps in one block of text. */

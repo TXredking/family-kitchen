@@ -35,6 +35,10 @@ describe('recipes', () => {
 		expect(r.ingredients).toEqual(input.ingredients);
 		expect(r.steps[0]).toMatchObject({ section: 'Topping' });
 		expect(r.steps[1]).not.toHaveProperty('section');
+		const id = repo.saveRecipe(db, { ...SAMPLES[0], tools: ['pressure cooker', 'blender'] });
+		expect(repo.getRecipe(db, id)!.tools).toEqual(['pressure cooker', 'blender']);
+		repo.saveRecipe(db, { ...SAMPLES[0], tools: [] }, { id });
+		expect(repo.getRecipe(db, id)).not.toHaveProperty('tools');
 	});
 	it('keeps favorites personal and the shortlist shared, and clears it on cooking', () => {
 		const id = repo.saveRecipe(db, SAMPLES[1]);

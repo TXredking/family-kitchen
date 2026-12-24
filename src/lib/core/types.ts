@@ -32,6 +32,8 @@ export interface RecipeInput {
 	sourceUrl: string;
 	ingredients: Ingredient[];
 	steps: Step[];
+	/** Tools and devices it needs ("pressure cooker"). Missing or empty when none are known. */
+	tools?: string[];
 }
 export interface Recipe extends RecipeInput {
 	id: number;

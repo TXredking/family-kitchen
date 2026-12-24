@@ -1,6 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { parseHtml, parseMealDb } from '#lib/core/parse.ts';
-import { isWebUrl, validateRecipe } from '#lib/core/recipe.ts';
+import { parseHtml, parseMealDb, parsePageText } from '#lib/core/parse.ts';
+import { cleanUrl, isWebUrl, validateRecipe } from '#lib/core/recipe.ts';
 import type { RecipeInput } from '#lib/core/types.ts';
 import { db } from '#lib/server/db.ts';
 import { FetchError, fetchPage } from '#lib/server/fetch-page.ts';
@@ -9,9 +9,9 @@ import { findBySource, saveRecipe } from '#lib/server/recipes.ts';
 
 /** ?url= reads a web page, ?mealdb= reads a search result. Nothing is stored until Save. */
 export const load = async ({ url }) => {
-	const link = url.searchParams.get('url')?.trim() ?? '';
+	const link = cleanUrl(url.searchParams.get('url')?.trim() ?? '');
 	const meal = url.searchParams.get('mealdb');
-	const out: { link: string; draft: RecipeInput | null; problem: string; existing: { id: number; name: string } | null } = { link, draft: null, problem: '', existing: null };
+	const out: { link: string; draft: RecipeInput | null; guessed: boolean; problem: string; existing: { id: number; name: string } | null } = { link, draft: null, guessed: false, problem: '', existing: null };
 	if (meal) {
 		try {
 			const m = await getMeal(meal);
@@ -26,7 +26,12 @@ export const load = async ({ url }) => {
 			try {
 				const page = await fetchPage(link);
 				out.draft = parseHtml(page.html, link);
-				if (!out.draft) out.problem = 'That page has no recipe data this app can read. Copy the recipe text and paste it below.';
+				if (!out.draft) {
+					// No recipe data: read the post's own text instead, and say it is a guess.
+					out.draft = parsePageText(page.html, link);
+					out.guessed = !!out.draft;
+				}
+				if (!out.draft) out.problem = 'That page has no recipe this app can find. Copy the recipe text and paste it below.';
 			} catch (e) {
 				out.problem = e instanceof FetchError ? e.message : 'Could not read that page.';
 			}

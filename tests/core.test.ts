@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { amountText, formatAmount, parseAmount } from '#lib/core/amounts.ts';
-import { parseHtml, parseIngredient, parseMealDb, parseStep, parseText } from '#lib/core/parse.ts';
-import { bySection, lines, lineText, pastedLink, stepNeeds, stepText, validateRecipe } from '#lib/core/recipe.ts';
+import { parseHtml, parseIngredient, parseMealDb, parsePageText, parseStep, parseText } from '#lib/core/parse.ts';
+import { bySection, cleanUrl, lines, lineText, pastedLink, stepNeeds, stepText, validateRecipe } from '#lib/core/recipe.ts';
 import { schedule } from '#lib/core/schedule.ts';
 import { swapsFor } from '#lib/core/swaps.ts';
+import { cleanTools, findTools } from '#lib/core/tools.ts';
 import { SAMPLES } from '#lib/server/samples.ts';
 
 const sample = (art: string) => SAMPLES.find((r) => r.art === art)!;
@@ -94,11 +95,28 @@ describe('reading recipes', () => {
 		expect(stepNeeds('Whisk the sugar.', ls, 'Icing').map(lineText)).toEqual(['2 cups sugar']);
 		expect(stepNeeds('Whisk the sugar.', ls)).toHaveLength(2);
 	});
+	it('takes tracking tags off a link', () => {
+		expect(cleanUrl('https://x.substack.com/p/meatballs?utm_source=post-email-title&publication_id=1&post_id=2&isFreemail=true&utm_medium=email')).toBe('https://x.substack.com/p/meatballs');
+		expect(cleanUrl('https://example.com/r?id=5&utm_campaign=a#wprm-recipe-container-1')).toBe('https://example.com/r?id=5');
+	});
 	it('finds the link in whatever was pasted or shared', () => {
 		expect(pastedLink('Great chili! https://example.com/chili?x=1.')).toBe('https://example.com/chili?x=1');
 		expect(pastedLink('  https://example.com/a  ')).toBe('https://example.com/a');
 		expect(pastedLink('Chili\nIngredients\n1 onion\n2 cans beans\nSteps\nCook. https://example.com')).toBe('');
 		expect(pastedLink('2 cups flour')).toBe('');
+	});
+	it('reads a recipe written as a plain blog post, without the menu or footer', () => {
+		const html = `<script type="application/ld+json">{"@type":"Article","headline":"Spoonbread"}</script><nav><ul><li>Shop</li><li>2 for 1 sale</li></ul></nav><style>.rte p{margin:0}</style>
+			<div class="rte has-padding-top"><p>Recipe by a friend.</p><p>This creamy spoonbread is a great side.</p><p>2 1/2 cups milk<br> 1/4 cup <strong>butter</strong>, plus more<br>1 teaspoon(s) baking powder</p><p>Heat the oven to 350°.</p><p>Bake for 50 minutes, until set.</p></div>
+			<footer><div class="rte"><p>16604 Main Rd<br>Springs, TX 78620</p></div></footer>`;
+		const r = parsePageText(html, 'https://example.com/spoonbread')!;
+		expect(r.name).toBe('Spoonbread');
+		expect(r.ingredients).toEqual([{ qty: 2.5, unit: 'cup', name: 'milk' }, { qty: 0.25, unit: 'cup', name: 'butter, plus more' }, { qty: 1, unit: 'tsp', name: 'baking powder' }]);
+		expect(r.steps.map((x) => [x.text, x.minutes])).toEqual([['Heat the oven to 350°.', 5], ['Bake for 50 minutes, until set.', 50]]);
+		expect(parsePageText('<div class="rte"><p>Just a story about corn.</p></div>')).toBeNull();
+		const sub = parsePageText(`<div class="available-content"><div class="body markup"><p>Intro.</p><h2>Ingredients</h2><p><strong>Meatballs </strong></p><ul><li><p>1lb ground chicken</p></li></ul><p><strong>Broth</strong></p><ul><li><p>1 cup broth</p></li></ul><h2>Process</h2><ol><li><p>Simmer 10 minutes.</p></li></ol><p>Enjoy!</p><p>This is a reader-supported publication.</p><p>Subscribe</p><p>Previous Next</p></div></div>`)!;
+		expect(sub.ingredients.map((i) => [i.name, i.section])).toEqual([['ground chicken', 'Meatballs'], ['broth', 'Broth']]);
+		expect(sub.steps.map((x) => x.text)).toEqual(['Simmer 10 minutes.']);
 	});
 	it('reads pasted text', () => {
 		const r = parseText('Cornbread\nServings: 8\nIngredients\n1x 2x 3x\n2 large eggs\nInstructions\n1. Heat the oven.\nBake 20 minutes.\nNotes\nGood with chili.');
@@ -108,6 +126,20 @@ describe('reading recipes', () => {
 		const r = parseMealDb({ idMeal: '1', strMeal: 'Stew', strCategory: 'Beef', strInstructions: 'STEP 1\r\nSimmer for 40 minutes.', strIngredient1: 'Beef', strMeasure1: '1 lb', strIngredient2: '', strMeasure2: ' ', strSource: null });
 		expect(r).toMatchObject({ name: 'Stew', kind: 'Main', sourceUrl: 'https://www.themealdb.com/meal/1', ingredients: [{ qty: 1, unit: 'lb', name: 'Beef' }], steps: [{ minutes: 40 }] });
 		expect(r.steps).toHaveLength(1);
+	});
+});
+
+describe('tools', () => {
+	it('finds tools the recipe mentions, under one name each', () => {
+		expect(findTools(['Pressure Cooker Egg Bites', 'Blend in a blender, pour into silicone molds and cook in the Instant Pot.'])).toEqual(['pressure cooker', 'blender', 'silicone molds']);
+		expect(findTools(['Blitz with an immersion blender.'])).toEqual(['immersion blender']);
+		expect(findTools(['Grilled cheese in a skillet'])).toEqual([]);
+	});
+	it('tidies a list: usual names, no repeats', () => expect(cleanTools(['Instant Pot', 'pressure cooker', ' Cake Tester ', ''])).toEqual(['pressure cooker', 'cake tester']));
+	it('reads tools from schema.org and the steps', () => {
+		const r = parseHtml(`<script type="application/ld+json">{"@type":"Recipe","name":"Soup","tool":[{"@type":"HowToTool","name":"Ladle"}],"recipeIngredient":["1 onion"],"recipeInstructions":"Blend with a stick blender."}</script>`)!;
+		expect(r.tools).toEqual(['ladle', 'immersion blender']);
+		expect(parseText('Toast\nIngredients\n1 slice bread\nSteps\nToast it.').tools).toBeUndefined();
 	});
 });
 

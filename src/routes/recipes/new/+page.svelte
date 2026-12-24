@@ -36,7 +36,7 @@
 	<h1>{draft && draft !== blank ? 'Check and save' : 'Add recipe'}</h1>
 	{#if draft}
 		{#if data.existing}<p class="note">You already saved this one: <a href="/recipes/{data.existing.id}">{data.existing.name}</a>.</p>{/if}
-		{#if draft !== blank}<p class="note">Check the amounts, and the minutes most of all. Steps that gave no time are set to 5.</p>{/if}
+		{#if draft !== blank}<p class="note">{#if data.guessed && !local}This page has no recipe data, so this was read from the page’s text. Check that nothing is missing or extra. {/if}Check the amounts, and the minutes most of all. Steps that gave no time are set to 5.</p>{/if}
 		<RecipeForm recipe={draft} error={form?.error} cancel="/" />
 	{:else}
 		<label class="field">Paste a link, or the recipe’s text

@@ -9,6 +9,7 @@
 		const c = $state.snapshot(recipe) as RecipeInput;
 		return {
 			...c,
+			toolsText: (c.tools ?? []).join(', '),
 			ingredients: (c.ingredients.length ? c.ingredients : [{ qty: 1, unit: '' as const, name: '' }]).map((g, key) => ({ ...g, section: g.section ?? '', was: g.name, amount: amountText(g.qty), key })),
 			steps: (c.steps.length ? c.steps : [{ text: '', minutes: 5, handsOff: false }]).map((s, key) => ({ ...s, section: s.section ?? '', key }))
 		};
@@ -29,6 +30,7 @@
 	}
 	const payload = $derived(JSON.stringify({
 		...d,
+		tools: d.toolsText.split(',').map((t) => t.trim()).filter(Boolean),
 		// An untouched amount keeps its exact value. NaN turns into null, which the server reports.
 		ingredients: d.ingredients.map(({ amount, unit, name, word, was, qty, section }) => ({ unit, name, section, word: name === was ? word : undefined, qty: amount === amountText(qty) ? qty : parseAmount(amount) }))
 	}));
@@ -41,6 +43,7 @@
 		<label class="field">Servings<input type="number" min="1" max="40" bind:value={d.serves} required /></label>
 	</div>
 	<label class="field">Link to the original (optional)<input type="url" bind:value={d.sourceUrl} /></label>
+	<label class="field">Tools it needs (optional, separated by commas)<input bind:value={d.toolsText} placeholder="pressure cooker, blender" autocomplete="off" /></label>
 
 	<h2>Ingredients</h2>
 	{#each ingParts as part, p (p)}
