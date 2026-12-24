@@ -83,6 +83,10 @@ describe('reading recipes', () => {
 		const off = parseHtml(`<script type="application/ld+json">${ld}</script>${wprm.replace('<li class="wprm-recipe-ingredient">d</li>', '')}`)!;
 		expect(off.ingredients.every((i) => !i.section)).toBe(true);
 	});
+	it('reads headings inside the ingredient list as parts', () => {
+		const r = parseHtml(`<script type="application/ld+json">{"@type":"Recipe","name":"Croissant Bread Pudding","recipeIngredient":["1/2 cup raisins","4 croissants, split","CUSTARD:","3 large eggs","STREUSEL:","1/2 cup flour"],"recipeInstructions":"Bake 45 minutes."}</script>`)!;
+		expect(r.ingredients.map((i) => [i.name, i.section ?? ''])).toEqual([['raisins', ''], ['croissants, split', ''], ['large eggs', 'Custard'], ['flour', 'Streusel']]);
+	});
 	it('reads parts from pasted text, and drops a part that is the whole recipe', () => {
 		const r = parseText('Pumpkin bread\nIngredients\nFor the bread:\n2 cups flour\n3 eggs\nFor the icing:\n1 cup sugar\nInstructions\nFor the bread:\nBake 40 minutes.\nIcing:\nWhisk the sugar.');
 		expect(r.ingredients.map((i) => [i.name, i.section])).toEqual([['flour', 'For the bread'], ['eggs', 'For the bread'], ['sugar', 'For the icing']]);

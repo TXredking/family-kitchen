@@ -6,6 +6,7 @@ import * as auth from '#lib/server/auth.ts';
 import { fillTools, migrate, open } from '#lib/server/db.ts';
 import { fetchImage, fetchPage, isPublicAddress } from '#lib/server/fetch-page.ts';
 import * as repo from '#lib/server/recipes.ts';
+import { missingSitePhotos, setSitePhoto } from '#lib/server/site-photo.ts';
 import { SAMPLES } from '#lib/server/samples.ts';
 
 let db: DatabaseSync;
@@ -48,6 +49,17 @@ describe('recipes', () => {
 		repo.saveRecipe(db, { ...repo.getRecipe(db, id)!, tools: [] }, { id });
 		fillTools(db);
 		expect(repo.getRecipe(db, id)).not.toHaveProperty('tools');
+	});
+	it('lists recipes with a link but no site photo, and keeps reviews through a re-import', async () => {
+		const a = repo.saveRecipe(db, { ...SAMPLES[0], sourceUrl: 'https://example.com/a' });
+		repo.saveRecipe(db, { ...SAMPLES[1], sourceUrl: '' });
+		expect(missingSitePhotos(db).map((r) => r.id)).toEqual([a]);
+		await setSitePhoto(db, a, 'abc.jpg');
+		expect(missingSitePhotos(db)).toEqual([]);
+		repo.saveReview(db, a, 1, 4, 'good');
+		repo.saveRecipe(db, { ...SAMPLES[2], name: 'Kept name' }, { id: a });
+		expect(repo.reviewsFor(db, a)).toHaveLength(1);
+		expect(repo.getRecipe(db, a)!.sourcePhoto).toBe('abc.jpg');
 	});
 	it('keeps favorites personal and the shortlist shared, and clears it on cooking', () => {
 		const id = repo.saveRecipe(db, SAMPLES[1]);

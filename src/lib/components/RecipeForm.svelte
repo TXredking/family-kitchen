@@ -4,7 +4,7 @@
 	import { amountText, parseAmount } from '#lib/core/amounts.ts';
 	import { bySection } from '#lib/core/recipe.ts';
 	import { KINDS, UNITS, type RecipeInput } from '#lib/core/types.ts';
-	let { recipe, error = '', cancel }: { recipe: RecipeInput; error?: string; cancel: string } = $props();
+	let { recipe, error = '', cancel, into }: { recipe: RecipeInput; error?: string; cancel: string; into?: number } = $props();
 	function editable() {
 		const c = $state.snapshot(recipe) as RecipeInput;
 		return {
@@ -93,6 +93,7 @@
 	<button type="button" class="quiet" onclick={() => addPart(d.steps, newStep)}>Add a part, such as an icing</button>
 
 	<input type="hidden" name="recipe" value={payload} />
+	{#if into}<input type="hidden" name="into" value={into} />{/if}
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
 	<div class="row"><button class="main">Save recipe</button><a class="btn" href={cancel}>Cancel</a></div>
 </form>

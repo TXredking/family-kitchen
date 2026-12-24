@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	let { data, form } = $props();
+	let fetching = $state(false);
 </script>
 
 <svelte:head><title>Family</title></svelte:head>
@@ -19,6 +20,13 @@
 		{#if form && 'token' in form}<p class="note">Copy this now. It is not shown again.<br /><code>{form.token}</code></p>{/if}
 		<ul class="list">{#each data.tokens as t (t.id)}<li><span class="grow">{t.name}</span><form method="POST" action="?/revoke" {@attach enhance()}><button name="id" value={t.id} aria-label="Revoke {t.name}">Revoke</button></form></li>{/each}</ul>
 		<form class="row" method="POST" action="?/token" {@attach enhance()}><input name="name" aria-label="App name" placeholder="App name" maxlength="40" required /><button>Create token</button></form>
+	</section>
+	<section><h2>Photos from recipe sites</h2>
+		<p class="soft">{data.missingPhotos ? `${data.missingPhotos} recipe${data.missingPhotos > 1 ? 's have' : ' has'} a link to the original page but no photo from it yet.` : 'Every recipe with a link has its site photo.'}</p>
+		{#if form && 'photos' in form && form.photos}
+			<p class="note">{form.photos.saved.length ? `Saved ${form.photos.saved.length}: ${form.photos.saved.join(', ')}.` : 'No new photos saved.'}{#each form.photos.failed as f (f.name)}<br />{f.name}: {f.why}{/each}</p>
+		{/if}
+		{#if data.missingPhotos}<form method="POST" action="?/sitePhotos" {@attach enhance(() => { fetching = true; return async ({ update }) => { await update(); fetching = false; }; })}><button disabled={fetching}>{fetching ? 'Getting photos…' : 'Get the missing photos'}</button></form>{/if}
 	</section>
 	{#if data.deleted.length}<section><h2>Deleted recipes</h2><ul class="list">{#each data.deleted as r (r.id)}<li><span class="grow">{r.name}</span><form method="POST" action="?/restore" {@attach enhance()}><button name="id" value={r.id} aria-label="Restore {r.name}">Restore</button></form></li>{/each}</ul></section>{/if}
 </div>

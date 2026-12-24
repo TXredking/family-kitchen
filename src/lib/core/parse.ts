@@ -76,7 +76,13 @@ function instructionLines(x: unknown, section = ''): { text: string; section: st
 	if (o.itemListElement) return instructionLines(o.itemListElement, arr(o['@type']).includes('HowToSection') ? sectionName(o.name) : section);
 	return o.text || o.name ? [{ text: plain(o.text || o.name), section }] : [];
 }
-const sectionName = (x: unknown) => plain(x).replace(/:$/, '').slice(0, 80);
+/** "CUSTARD:" becomes "Custard". */
+const sectionName = (x: unknown) => {
+	const t = plain(x).replace(/\s*:$/, '').trim().slice(0, 80);
+	return /\p{Ll}/u.test(t) ? t : t.charAt(0) + t.slice(1).toLowerCase();
+};
+/** A heading inside an ingredient list ("CUSTARD:", "For the streusel:"), not an ingredient. */
+const isHeading = (t: string) => /^[^\d¼½¾⅓⅔⅛⅜⅝⅞]{2,60}:$/.test(t.trim());
 
 /**
  * schema.org has no ingredient groups, so read them from the recipe plugin's own markup
@@ -138,7 +144,16 @@ export function parseHtml(html: string, sourceUrl = ''): RecipeInput | null {
 		out.serves = servings(o.recipeYield);
 		const raw = arr(o.recipeIngredient ?? o.ingredients);
 		const sections = ingredientSections(html, raw.length);
-		out.ingredients = raw.map((x, i) => withSection(parseIngredient(plain(x)), sections?.[i])).filter((i) => i.name);
+		// Without plugin groups, headings inside the list itself ("CUSTARD:") start parts.
+		let heading = '';
+		out.ingredients = raw.flatMap((x, i) => {
+			const t = plain(x);
+			if (!sections && isHeading(t)) {
+				heading = sectionName(t);
+				return [];
+			}
+			return [withSection(parseIngredient(t), sections?.[i] ?? heading)];
+		}).filter((i) => i.name);
 		out.steps = instructionLines(o.recipeInstructions).filter((x) => x.text.trim()).map((x) => withSection(parseStep(x.text), x.section));
 		dropLoneSection(out);
 		const listed = arr(o.tool).map((t) => plain(typeof t === 'object' && t ? (t as Json).name ?? (t as Json).text : t));

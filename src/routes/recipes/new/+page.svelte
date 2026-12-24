@@ -33,11 +33,12 @@
 </script>
 
 <div class="narrow stack">
-	<h1>{draft && draft !== blank ? 'Check and save' : 'Add recipe'}</h1>
+	<h1>{data.into && data.draft ? `Re-import ${data.into.name}` : draft && draft !== blank ? 'Check and save' : 'Add recipe'}</h1>
 	{#if draft}
+		{#if data.into && !local}<p class="note">Saving replaces this recipe’s ingredients, steps and tools with what is below. Its name and type, reviews, cook log, favorites and your photo stay.</p>{/if}
 		{#if data.existing}<p class="note">You already saved this one: <a href="/recipes/{data.existing.id}">{data.existing.name}</a>.</p>{/if}
 		{#if draft !== blank}<p class="note">{#if data.guessed && !local}This page has no recipe data, so this was read from the page’s text. Check that nothing is missing or extra. {/if}Check the amounts, and the minutes most of all. Steps that gave no time are set to 5.</p>{/if}
-		<RecipeForm recipe={draft} error={form?.error} cancel="/" />
+		<RecipeForm recipe={draft} error={form?.error} cancel={data.into ? `/recipes/${data.into.id}` : '/'} into={local ? undefined : data.into?.id} />
 	{:else}
 		<label class="field">Paste a link, or the recipe’s text
 			<!-- svelte-ignore a11y_autofocus -->

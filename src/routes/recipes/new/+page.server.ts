@@ -5,14 +5,18 @@ import type { RecipeInput } from '#lib/core/types.ts';
 import { db } from '#lib/server/db.ts';
 import { FetchError, fetchPage } from '#lib/server/fetch-page.ts';
 import { getMeal } from '#lib/server/mealdb.ts';
-import { findBySource, saveRecipe } from '#lib/server/recipes.ts';
+import { findBySource, getRecipe, saveRecipe } from '#lib/server/recipes.ts';
 import { saveSitePhoto } from '#lib/server/site-photo.ts';
 
-/** ?url= reads a web page, ?mealdb= reads a search result. Nothing is stored until Save. */
+/**
+ * ?url= reads a web page, ?mealdb= reads a search result. Nothing is stored until Save.
+ * &into= re-imports over a saved recipe, which keeps its name, type, reviews, log and photos.
+ */
 export const load = async ({ url }) => {
 	const link = cleanUrl(url.searchParams.get('url')?.trim() ?? '');
 	const meal = url.searchParams.get('mealdb');
-	const out: { link: string; draft: RecipeInput | null; guessed: boolean; problem: string; existing: { id: number; name: string } | null } = { link, draft: null, guessed: false, problem: '', existing: null };
+	const into = getRecipe(db(), Number(url.searchParams.get('into')) || 0);
+	const out: { link: string; draft: RecipeInput | null; guessed: boolean; problem: string; existing: { id: number; name: string } | null; into: { id: number; name: string } | null } = { link, draft: null, guessed: false, problem: '', existing: null, into: into ? { id: into.id, name: into.name } : null };
 	if (meal) {
 		try {
 			const m = await getMeal(meal);
@@ -38,20 +42,24 @@ export const load = async ({ url }) => {
 			}
 		}
 	}
-	if (out.draft) out.existing = findBySource(db(), out.draft.sourceUrl);
+	if (out.draft && into) Object.assign(out.draft, { name: into.name, kind: into.kind });
+	else if (out.draft) out.existing = findBySource(db(), out.draft.sourceUrl);
 	return out;
 };
 export const actions = {
 	save: async ({ request, locals }) => {
+		const f = await request.formData();
 		let raw: unknown;
 		try {
-			raw = JSON.parse(String((await request.formData()).get('recipe')));
+			raw = JSON.parse(String(f.get('recipe')));
 		} catch {
 			return fail(400, { error: 'The recipe did not arrive. Try again.' });
 		}
 		const v = validateRecipe(raw);
 		if ('error' in v) return fail(400, { error: v.error });
-		const id = saveRecipe(db(), v.recipe, { by: locals.member!.id });
+		// A re-import replaces the content of the recipe it came from; everything tied to the recipe stays.
+		const into = getRecipe(db(), Number(f.get('into')) || 0)?.id;
+		const id = saveRecipe(db(), v.recipe, into ? { id: into } : { by: locals.member!.id });
 		// The recipe is saved either way; a picture that will not download is skipped.
 		if (v.recipe.image) await saveSitePhoto(db(), id, v.recipe.image);
 		redirect(303, `/recipes/${id}`);

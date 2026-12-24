@@ -25,7 +25,8 @@ Built 2026-12-24:
 - Amounts edited as fractions (1/3, 1 1/2), not decimals; "2 and 1/4 cups" read as 2¼
 - Pages with no recipe data (Shopify blogs, Substack) read from the post's own text, marked as a guess; tracking tags removed from saved links
 - Tools a recipe needs, read on import (see Phase 3, item 6); recipes saved earlier got theirs from their own text once
-- The recipe page's photo, saved apart from the family's, with a button to fetch it for recipes saved earlier
+- The recipe page's photo, saved apart from the family's, with a button to fetch it for recipes saved earlier, and one on the Family page for all of them
+- Re-import: read a recipe's page again into the same recipe, keeping its name, type, reviews, cook log, favorites and photos
 
 **Next: a photo of a cookbook page.** Approved for planning on 2026-12-24, as an exception to "no AI in regular use":
 

@@ -70,6 +70,7 @@
 			{#if r.sourcePhoto}<form method="POST" action="?/removeSitePhoto" {@attach enhance()}><button>Remove site photo</button></form>
 			{:else if r.sourceUrl}<form method="POST" action="?/sitePhoto" {@attach enhance()}><button>Get the site’s photo</button></form>{/if}
 			<a class="btn" href="/recipes/{r.id}/edit">Edit recipe</a>
+			{#if r.sourceUrl}<a class="btn" href="/recipes/new?url={encodeURIComponent(r.sourceUrl)}&into={r.id}">Re-import</a>{/if}
 		</div>
 		{#if photoError || (form && 'photoError' in form)}<p class="error" role="alert">{photoError || form?.photoError}</p>{/if}
 	</div>
