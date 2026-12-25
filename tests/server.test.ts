@@ -7,6 +7,8 @@ import { fillTools, migrate, open } from '#lib/server/db.ts';
 import { fetchImage, fetchPage, isPublicAddress } from '#lib/server/fetch-page.ts';
 import * as repo from '#lib/server/recipes.ts';
 import { missingSitePhotos, setSitePhoto } from '#lib/server/site-photo.ts';
+import { importLink, looksLikeRecipe } from '#lib/server/import-link.ts';
+import { FetchError } from '#lib/server/fetch-page.ts';
 import { SAMPLES } from '#lib/server/samples.ts';
 
 let db: DatabaseSync;
@@ -60,6 +62,35 @@ describe('recipes', () => {
 		repo.saveRecipe(db, { ...SAMPLES[2], name: 'Kept name' }, { id: a });
 		expect(repo.reviewsFor(db, a)).toHaveLength(1);
 		expect(repo.getRecipe(db, a)!.sourcePhoto).toBe('abc.jpg');
+	});
+	it('bulk-imports one link: saves it to check, skips repeats, explains failures', async () => {
+		const pages: Record<string, string> = {
+			'https://a.example/soup': '<script type="application/ld+json">{"@type":"Recipe","name":"Soup","recipeIngredient":["1 onion"],"recipeInstructions":"Simmer 20 minutes."}</script>',
+			'https://a.example/story': '<p>Just a story.</p>'
+		};
+		const fetcher = async (u: string) => {
+			if (!(u in pages)) throw new FetchError('That site does not allow importing.');
+			return { html: pages[u], url: u };
+		};
+		const first = await importLink(db, 'https://a.example/soup?utm_source=x', { by: 1, tags: ['snack'], photo: false, fetcher });
+		expect(first).toMatchObject({ status: 'saved', name: 'Soup', guessed: false });
+		const id = (first as { id: number }).id;
+		expect(repo.getRecipe(db, id)).toMatchObject({ needsCheck: true, kind: 'Snack', sourceUrl: 'https://a.example/soup' });
+		expect(await importLink(db, 'https://a.example/soup', { by: 1, fetcher })).toMatchObject({ status: 'exists', id });
+		expect(await importLink(db, 'https://a.example/story', { by: 1, fetcher })).toEqual({ status: 'failed', reason: 'No recipe found on that page.' });
+		expect(await importLink(db, 'https://a.example/blocked', { by: 1, fetcher })).toEqual({ status: 'failed', reason: 'That site does not allow importing.' });
+		const guess = '<title>A repo</title><div class="rte"><p>4 years after launching the project</p><p>Read the book first.</p></div>';
+		expect(await importLink(db, 'https://a.example/repo', { by: 1, fetcher: async (u) => ({ html: guess, url: u }) })).toMatchObject({ status: 'failed', reason: expect.stringContaining('does not look like a recipe') });
+		expect(looksLikeRecipe({ ingredients: [{ qty: 1 }, { qty: 2 }, { qty: 0 }], steps: ['Mix.'] })).toBe(true);
+		expect(looksLikeRecipe({ ingredients: [{ qty: 1 }, { qty: 0 }, { qty: 0 }], steps: ['Mix.'] })).toBe(false);
+		repo.markChecked(db, id);
+		expect(repo.getRecipe(db, id)!.needsCheck).toBe(false);
+	});
+	it('counts saving over a recipe as checking it', () => {
+		const id = repo.saveRecipe(db, SAMPLES[0], { needsCheck: true });
+		expect(repo.getRecipe(db, id)!.needsCheck).toBe(true);
+		repo.saveRecipe(db, SAMPLES[0], { id });
+		expect(repo.getRecipe(db, id)!.needsCheck).toBe(false);
 	});
 	it('keeps favorites personal and the shortlist shared, and clears it on cooking', () => {
 		const id = repo.saveRecipe(db, SAMPLES[1]);

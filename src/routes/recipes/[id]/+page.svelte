@@ -53,6 +53,7 @@
 </script>
 
 <svelte:head><title>{r.name}</title></svelte:head>
+{#if r.needsCheck}<form class="note row check-me" method="POST" action="?/checked" {@attach enhance()}><span class="grow"><b>To check.</b> This came in with a bulk import, so nobody has looked it over yet. Check the amounts, steps and minutes against the original.</span><a class="btn" href="/recipes/{r.id}/edit">Edit</a><button class="main">Looks right</button></form>{/if}
 <section class="hero">
 	<figure><img src={picture(r)} alt={r.photo || r.sourcePhoto ? `Photo of ${r.name}` : ''} />{#if !r.photo && r.sourcePhoto && r.sourceUrl}<figcaption class="soft">Photo from {new URL(r.sourceUrl).hostname.replace(/^www\./, '')}</figcaption>{/if}</figure>
 	<div class="stack">
@@ -161,7 +162,7 @@
 	.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:30px;align-items:center}
 	.hero figure{margin:0}.hero img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px}.hero figcaption{margin-top:6px}
 	.servings{gap:4px}.servings button{width:44px;padding:0;font-size:22px}.servings b{min-width:96px;text-align:center}
-	.scaled{margin-top:12px}.amt{flex:0 0 88px}.part{margin-top:22px}.tools{margin-top:12px}
+	.scaled{margin-top:12px}.amt{flex:0 0 88px}.part{margin-top:22px}.check-me{margin-bottom:22px}.tools{margin-top:12px}
 	ol{padding-left:26px;margin:12px 0 0}ol li{padding:9px 0 9px 6px}ol li::marker{font-weight:700;color:var(--red)}
 	.review{border-top:1px solid var(--line);padding:12px 0;margin-top:12px}.review textarea{margin-block:4px 10px}
 	.stars{display:flex}.stars button{border:0;background:none;padding:0;width:42px;font-size:30px;color:var(--line)}

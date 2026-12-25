@@ -42,6 +42,8 @@ export interface Recipe extends RecipeInput {
 	photo: string;
 	/** Saved from the page it was imported from. The family's own photo comes first. */
 	sourcePhoto: string;
+	/** Saved by a bulk import and not yet checked by a person. */
+	needsCheck: boolean;
 	art: string;
 }
 /** [multiplier of the original amount, unit or null to keep the original's, name] */

@@ -27,6 +27,7 @@ Built 2026-12-24:
 - Tools a recipe needs, read on import (see Phase 3, item 6); recipes saved earlier got theirs from their own text once
 - The recipe page's photo, saved apart from the family's, with a button to fetch it for recipes saved earlier, and one on the Family page for all of them
 - Re-import: read a recipe's page again into the same recipe, keeping its name, type, reviews, cook log, favorites and photos
+- Import many links at once: paste links or open a CSV (such as a bookmarks export, whose tags can set the type). Each is saved marked "To check"; pages that only read as a guess must look like a recipe (three ingredients, most with amounts, and a method) or they are skipped with a reason
 
 **Next: a photo of a cookbook page.** Approved for planning on 2026-12-24, as an exception to "no AI in regular use":
 

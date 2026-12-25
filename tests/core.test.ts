@@ -5,6 +5,7 @@ import { bySection, cleanUrl, lines, lineText, pastedLink, stepNeeds, stepText, 
 import { schedule } from '#lib/core/schedule.ts';
 import { swapsFor } from '#lib/core/swaps.ts';
 import { cleanTools, findTools } from '#lib/core/tools.ts';
+import { kindFromTags, parseCsv, readLinks, spreadBySite } from '#lib/core/links.ts';
 import { SAMPLES } from '#lib/server/samples.ts';
 
 const sample = (art: string) => SAMPLES.find((r) => r.art === art)!;
@@ -89,8 +90,8 @@ describe('reading recipes', () => {
 	});
 	it('reads parts from pasted text, and drops a part that is the whole recipe', () => {
 		const r = parseText('Pumpkin bread\nIngredients\nFor the bread:\n2 cups flour\n3 eggs\nFor the icing:\n1 cup sugar\nInstructions\nFor the bread:\nBake 40 minutes.\nIcing:\nWhisk the sugar.');
-		expect(r.ingredients.map((i) => [i.name, i.section])).toEqual([['flour', 'For the bread'], ['eggs', 'For the bread'], ['sugar', 'For the icing']]);
-		expect(r.steps.map((x) => x.section)).toEqual(['For the bread', 'Icing']);
+		expect(r.ingredients.map((i) => [i.name, i.section])).toEqual([['flour', 'Bread'], ['eggs', 'Bread'], ['sugar', 'Icing']]);
+		expect(r.steps.map((x) => x.section)).toEqual(['Bread', 'Icing']);
 		expect(parseText('Soup\nIngredients\nSoup:\n1 onion\nSteps\nCook it.').ingredients[0].section).toBeUndefined();
 	});
 	it('groups parts in order and finds what a step needs within its own part', () => {
@@ -121,6 +122,10 @@ describe('reading recipes', () => {
 		const sub = parsePageText(`<div class="available-content"><div class="body markup"><p>Intro.</p><h2>Ingredients</h2><p><strong>Meatballs </strong></p><ul><li><p>1lb ground chicken</p></li></ul><p><strong>Broth</strong></p><ul><li><p>1 cup broth</p></li></ul><h2>Process</h2><ol><li><p>Simmer 10 minutes.</p></li></ol><p>Enjoy!</p><p>This is a reader-supported publication.</p><p>Subscribe</p><p>Previous Next</p></div></div>`)!;
 		expect(sub.ingredients.map((i) => [i.name, i.section])).toEqual([['ground chicken', 'Meatballs'], ['broth', 'Broth']]);
 		expect(sub.steps.map((x) => x.text)).toEqual(['Simmer 10 minutes.']);
+		// No method heading, a long first ingredient, and a review widget.
+		const cake = parsePageText(`<div class="rte"><p>5 star rating</p><p>Ingredients:</p><p>3 cups whole wheat einkorn flour, plus more for rolling out the dough later</p><p>113g spelt flour</p><p>Streusel:</p><p>50g sugar</p><p>Preheat an oven to 350F.</p><p>For the batter:</p><p>Mix it all together well.</p></div>`)!;
+		expect(cake.ingredients.map((i) => [i.qty, i.name.split(',')[0], i.section ?? ''])).toEqual([[3, 'whole wheat einkorn flour', ''], [113, 'spelt flour', ''], [50, 'sugar', 'Streusel']]);
+		expect(cake.steps.map((x) => [x.text, x.section ?? ''])).toEqual([['Preheat an oven to 350F.', ''], ['Mix it all together well.', 'Batter']]);
 	});
 	it('finds the page picture: the sharing image, else schema.org image', () => {
 		const ld = (image: string) => `<script type="application/ld+json">{"@type":"Recipe","name":"A","image":${image},"recipeIngredient":["1 egg"],"recipeInstructions":"Boil it."}</script>`;
@@ -151,6 +156,17 @@ describe('tools', () => {
 		expect(r.tools).toEqual(['ladle', 'immersion blender']);
 		expect(parseText('Toast\nIngredients\n1 slice bread\nSteps\nToast it.').tools).toBeUndefined();
 	});
+});
+
+describe('lists of links', () => {
+	it('reads CSV, quotes and all', () => expect(parseCsv('a,"b, c","say ""hi"""\r\n1,2,3\n\n')).toEqual([['a', 'b, c', 'say "hi"'], ['1', '2', '3']]));
+	it('reads a bookmarks export by its url and tags columns', () => {
+		const csv = 'id,title,excerpt,url,tags\n1,"Eibrot, sweet","See https://other.example/x",https://a.example/eibrot?utm_source=x,"breakfast, sweet"\n2,Dup,,https://a.example/eibrot,\n3,Bad,,notalink,';
+		expect(readLinks(csv)).toEqual([{ url: 'https://a.example/eibrot', tags: ['breakfast', 'sweet'] }]);
+	});
+	it('reads pasted lines or any text with links in it', () => expect(readLinks('https://a.example/1\nsee https://b.example/2.\nhttps://a.example/1').map((l) => l.url)).toEqual(['https://a.example/1', 'https://b.example/2']));
+	it('guesses a type from tags', () => expect([['breakfast', 'sweet'], ['drinks'], ['ancient_grains'], []].map(kindFromTags)).toEqual(['Dessert', 'Drink', null, null]));
+	it("spreads one site's links out", () => expect(spreadBySite(['https://a.x/1', 'https://a.x/2', 'https://a.x/3', 'https://b.x/1'].map((url) => ({ url }))).map((l) => l.url)).toEqual(['https://a.x/1', 'https://b.x/1', 'https://a.x/2', 'https://a.x/3']));
 });
 
 describe('validation', () => {

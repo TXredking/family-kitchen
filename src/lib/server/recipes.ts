@@ -42,6 +42,7 @@ function hydrate(db: DatabaseSync, rows: Row[]): RecipeCard[] {
 		sourceUrl: r.source_url as string,
 		photo: r.photo as string,
 		sourcePhoto: r.source_photo as string,
+		needsCheck: !!r.needs_check,
 		art: r.art as string,
 		favorite: !!r.favorite,
 		shortlisted: !!r.shortlisted,
@@ -69,16 +70,17 @@ export const findBySource = (db: DatabaseSync, url: string) =>
 	(url && (db.prepare('SELECT id, name FROM recipes WHERE source_url = ? AND deleted_at IS NULL').get(url) as { id: number; name: string } | undefined)) || null;
 
 /** Creates a recipe, or replaces the content of one that exists. Returns its id. */
-export function saveRecipe(db: DatabaseSync, input: RecipeInput, opts: { id?: number; by?: number; art?: string } = {}): number {
+/** Saving over a recipe counts as checking it. `needsCheck` marks a new one from a bulk import. */
+export function saveRecipe(db: DatabaseSync, input: RecipeInput, opts: { id?: number; by?: number; art?: string; needsCheck?: boolean } = {}): number {
 	return transaction(db, () => {
 		let id = opts.id;
 		if (id) {
-			db.prepare("UPDATE recipes SET name = ?, kind = ?, serves = ?, source_url = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?").run(input.name, input.kind, input.serves, input.sourceUrl, id);
+			db.prepare("UPDATE recipes SET name = ?, kind = ?, serves = ?, source_url = ?, needs_check = 0, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?").run(input.name, input.kind, input.serves, input.sourceUrl, id);
 			db.prepare('DELETE FROM recipe_ingredients WHERE recipe_id = ?').run(id);
 			db.prepare('DELETE FROM recipe_steps WHERE recipe_id = ?').run(id);
 			db.prepare('DELETE FROM recipe_tools WHERE recipe_id = ?').run(id);
 		} else {
-			id = Number(db.prepare('INSERT INTO recipes (name, kind, serves, source_url, created_by, art) VALUES (?, ?, ?, ?, ?, ?)').run(input.name, input.kind, input.serves, input.sourceUrl, opts.by ?? null, opts.art ?? '').lastInsertRowid);
+			id = Number(db.prepare('INSERT INTO recipes (name, kind, serves, source_url, created_by, art, needs_check) VALUES (?, ?, ?, ?, ?, ?, ?)').run(input.name, input.kind, input.serves, input.sourceUrl, opts.by ?? null, opts.art ?? '', Number(!!opts.needsCheck)).lastInsertRowid);
 		}
 		const ing = db.prepare('INSERT INTO recipe_ingredients (recipe_id, position, qty, unit, name, word, section) VALUES (?, ?, ?, ?, ?, ?, ?)');
 		input.ingredients.forEach((g, i) => ing.run(id, i, g.qty, g.unit, g.name, g.word ?? '', g.section ?? ''));
@@ -94,6 +96,7 @@ export const setDeleted = (db: DatabaseSync, id: number, deleted: boolean) =>
 	db.prepare("UPDATE recipes SET deleted_at = CASE WHEN ? THEN strftime('%Y-%m-%dT%H:%M:%fZ', 'now') END WHERE id = ?").run(Number(deleted), id);
 export const deletedRecipes = (db: DatabaseSync) =>
 	db.prepare('SELECT id, name FROM recipes WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC').all().map((r) => ({ id: r.id as number, name: r.name as string }));
+export const markChecked = (db: DatabaseSync, id: number) => db.prepare('UPDATE recipes SET needs_check = 0 WHERE id = ?').run(id);
 export const setPhoto = (db: DatabaseSync, id: number, file: string) => db.prepare('UPDATE recipes SET photo = ? WHERE id = ?').run(file, id);
 
 export function toggleFavorite(db: DatabaseSync, memberId: number, recipeId: number) {

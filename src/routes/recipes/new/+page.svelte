@@ -46,6 +46,7 @@
 		{#if data.problem && text.trim() === data.link}<p class="error" role="alert">{data.problem}</p>{/if}
 		{#if nothing}<p class="error" role="alert">No ingredients or steps found in that text.</p>{/if}
 		<div class="row"><button class="main" onclick={go} disabled={!text.trim() || reading}>{reading ? 'Reading…' : link ? 'Import from link' : 'Read this text'}</button><button class="push" onclick={() => (local = blank)}>Type it in myself</button></div>
+		<p class="soft">Many links at once, or a bookmarks export? <a href="/recipes/import">Import many links</a>.</p>
 		<p class="soft">On the iPad, the Add to Kitchen shortcut in the Share menu skips this page. See the README.</p>
 	{/if}
 </div>

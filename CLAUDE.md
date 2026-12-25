@@ -23,7 +23,7 @@ Family recipe app for a kitchen tablet. SvelteKit 3, Svelte 5, TypeScript, SQLit
 - **Food safety temperatures** come from USDA. Do not change them without a source.
 - **Dates cooked** are `YYYY-MM-DD` strings from the person's device, or null for unknown. Do not make them timestamps.
 - **Fetching a web address someone typed** goes through `fetchPage`, which blocks private networks. Never use plain `fetch` for one.
-- **Imported recipes** are shown for checking before they are saved.
+- **Imported recipes** are shown for checking before they are saved. The one exception is bulk import, which saves them marked `needs_check` ("To check") until a person checks, edits or re-imports them; keep that mark visible wherever recipes are listed.
 - Deleting a recipe hides it (`deleted_at`), so the cook log survives.
 - Import with `#lib/...` and the file extension. `$lib` does not exist in SvelteKit 3.
 - Svelte: runes, `{@attach enhance()}`, `class={{ on: x }}` and `{const x = $derived(...)}`. The older `use:`, `class:` and `{@const}` forms are deprecated.

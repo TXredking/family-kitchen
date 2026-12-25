@@ -78,7 +78,8 @@ function instructionLines(x: unknown, section = ''): { text: string; section: st
 }
 /** "CUSTARD:" becomes "Custard". */
 const sectionName = (x: unknown) => {
-	const t = plain(x).replace(/\s*:$/, '').trim().slice(0, 80);
+	let t = plain(x).replace(/\s*:$/, '').trim().replace(/^for the\s+(?=\S)/i, '').slice(0, 80);
+	if (t) t = t.charAt(0).toUpperCase() + t.slice(1);
 	return /\p{Ll}/u.test(t) ? t : t.charAt(0) + t.slice(1).toLowerCase();
 };
 /** A heading inside an ingredient list ("CUSTARD:", "For the streusel:"), not an ingredient. */
@@ -171,6 +172,11 @@ export function parseHtml(html: string, sourceUrl = ''): RecipeInput | null {
 	return null;
 }
 
+/** The opening words of a method step, used to spot where an unheaded method starts. */
+const STEP_START = /^(preheat|heat|in a|in the|combine|mix|whisk|place|bring|add|stir|melt|line|grease|cook|bake|make|start|put|set|remove|pour|beat|cream|toss|sift|knead|roll|let|allow|cut|slice|chop|season|serve|transfer|spread|fill|fold|divide|blend|simmer|boil|warm|dissolve|soak|rinse|drain|prepare)\b/i;
+/** An amount followed by a unit, such as "3 cups" or "113g". */
+const AMOUNT_UNIT = /^[\d¼½¾⅓⅔⅛][\d\/\s.,¼½¾⅓⅔⅛-]*\s*(cups?|c\.|tbsps?|tablespoons?|tsps?|teaspoons?|g|grams?|kg|ml|l|oz|ounces?|lbs?|pounds?|pinch(es)?|cloves?|cans?|sticks?|large|medium|small)\b/i;
+
 /** Text selected and copied from a recipe page. */
 export function parseText(raw: string, sourceUrl = ''): RecipeInput {
 	if (raw.includes('ld+json')) {
@@ -196,16 +202,20 @@ export function parseText(raw: string, sourceUrl = ''): RecipeInput {
 		// The end of a newsletter or blog post: subscribe boxes, share buttons, sign-offs.
 		if (/\b(reader-supported|subscribe to|thanks for reading|leave a comment|sign up for)\b/i.test(l)) { part = 'skip'; continue; }
 		if (/^(subscribe|share|previous|next|like|comment|restack|reply|enjoy|bon app[ée]tit|happy cooking)\b[\s\w!.]{0,14}$/i.test(l)) continue;
+		// Review widgets: "5 star rating", "4.8 out of 5", "(23 reviews)".
+		if (/\bstars?\b.{0,12}\brating\b|\bout of 5\b|^\(?\d+\s*(reviews?|ratings?|votes?)\)?$/i.test(l)) continue;
 		if (!out.name && !part) { out.name = l.slice(0, 120); continue; }
 		// "For the icing:" or "Icing:" starts a part of the recipe.
 		if (/:$/.test(l) || ((part === 'ingredients' || part === 'steps') && short && /^for the\b/i.test(l))) {
 			if (part === 'ingredients' || part === 'steps') section = sectionName(l);
 			continue;
 		}
+		// Some posts go straight from the ingredient list into the method with no heading.
+		if (part === 'ingredients' && out.ingredients.length >= 2 && STEP_START.test(l) && l.split(' ').length >= 4) { part = 'steps'; section = ''; }
 		if (part === 'ingredients') out.ingredients.push(withSection(parseIngredient(l), section));
 		else if (part === 'steps') out.steps.push(withSection(parseStep(l), section));
 		else if (!hasHeads && part !== 'skip') {
-			const looksLikeAmount = /^[\d¼½¾⅓⅔⅛]/.test(l) && !/^\d+\s*[.)]/.test(l) && l.split(' ').length < 13;
+			const looksLikeAmount = /^[\d¼½¾⅓⅔⅛]/.test(l) && !/^\d+\s*[.)]/.test(l) && l.split(' ').length < (AMOUNT_UNIT.test(l) ? 21 : 13);
 			if (looksLikeAmount) out.ingredients.push(parseIngredient(l));
 			else if (out.ingredients.length) out.steps.push(parseStep(l));
 		}

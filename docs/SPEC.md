@@ -41,6 +41,7 @@ All of them share one household. There are no outside users and nothing is publi
 | R6 | Log each time a recipe is made: today, a past date, or date unknown | Built |
 | R7 | Import from a link, using the recipe data most cooking sites publish | Built |
 | R8 | Import from pasted text when a site blocks reading or has no data | Built |
+| R8a | Import many links at once (pasted, or a CSV of bookmarks), saved marked "To check" | Built |
 | R8a | One box takes a link or text; a pasted link is read at once. An iOS Shortcut sends a page from Safari's Share menu | Built |
 | R8b | Keep a recipe's parts ("For the icing", "Bread") apart in the ingredients and the steps | Built |
 | R8c | Read a photographed cookbook page into a recipe to check, with AI, off by default | Planned, see ROADMAP |
@@ -88,7 +89,7 @@ All of them share one household. There are no outside users and nothing is publi
 
 - **Sound:** a browser cannot ring once the iPad is locked. Cook mode keeps the screen on, and only over HTTPS on iPadOS 16.4 or later.
 - **Chrome on iPad** generally uses the same engine as Safari, so the iPadOS version decides what works.
-- **Imports are best guesses.** Times come from the first number in a step, and hands-off from its verbs. A person checks before saving.
+- **Imports are best guesses.** Times come from the first number in a step, and hands-off from its verbs. A person checks before saving, or, after a bulk import, before the recipe loses its "To check" mark.
 - **Swaps are kitchen rules of thumb,** not allergy advice.
 
 ## Not planned

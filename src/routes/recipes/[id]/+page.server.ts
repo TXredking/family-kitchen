@@ -2,7 +2,7 @@ import { error, fail } from '@sveltejs/kit';
 import { members } from '#lib/server/auth.ts';
 import { db } from '#lib/server/db.ts';
 import { setSitePhoto, sitePhotoFromPage } from '#lib/server/site-photo.ts';
-import { addLog, cookLog, getRecipe, isPastDate, removeLog, reviewsFor, saveReview, toggleFavorite, toggleShortlist } from '#lib/server/recipes.ts';
+import { addLog, markChecked, cookLog, getRecipe, isPastDate, removeLog, reviewsFor, saveReview, toggleFavorite, toggleShortlist } from '#lib/server/recipes.ts';
 
 export const load = ({ params, locals }) => {
 	const id = Number(params.id);
@@ -11,6 +11,9 @@ export const load = ({ params, locals }) => {
 };
 const known = (id: string) => getRecipe(db(), Number(id))?.id ?? error(404);
 export const actions = {
+	checked: ({ params }) => {
+		markChecked(db(), known(params.id));
+	},
 	favorite: ({ params, locals }) => toggleFavorite(db(), locals.member!.id, known(params.id)),
 	shortlist: ({ params }) => toggleShortlist(db(), known(params.id)),
 	review: async ({ params, request, locals }) => {

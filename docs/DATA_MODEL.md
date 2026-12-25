@@ -36,6 +36,8 @@ erDiagram
 
 **`recipes.source_photo`**: the picture from the page a recipe was imported from (the page's sharing image, else schema.org `image`), downloaded on save and kept in `photos/` beside the family's own. `photo` is the family's. Pages show `photo`, then `source_photo`, then the drawing in `art`.
 
+**`recipes.needs_check`**: 1 when a recipe was saved by bulk import without anyone looking at it first. The list's "To check" filter and a banner on the recipe page show it; "Looks right" or any edit sets it to 0.
+
 **`recipe_tools`**: tools and devices the recipe needs, one row each, in order. Import fills it from schema.org `tool`, the WP Recipe Maker equipment list, and known tools the recipe's own name, ingredients and steps mention, under one name each ("Instant Pot" is a pressure cooker). Everyday things (bowls, knives, saucepans) are left out. Phase 3 matches these names against the kitchen's own tools.
 
 **`recipe_steps`**: `minutes` is always set, because the dinner plan needs it. `section` works as it does for ingredients. Cook mode uses it to show a step only the ingredients from its own part, so the eggs in the bread are not offered for the icing.
