@@ -45,7 +45,7 @@
 
 <style>
 	.cook{min-height:68vh;display:flex;flex-direction:column;gap:14px}
-	.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}
+	.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--act)}
 	.big{margin:12px 0;max-width:24em}
 	.part{color:var(--ink)}
 	ul{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}li{background:var(--tint);border-radius:8px;padding:7px 12px;font-size:18px}

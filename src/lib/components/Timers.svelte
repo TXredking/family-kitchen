@@ -37,10 +37,10 @@
 <style>
 	.sr{position:absolute;left:-9999px}
 	.space{height:110px}
-	.dock{position:fixed;inset:auto 0 0;background:#1f1b16;color:#fff;z-index:5;max-height:45vh;overflow:auto;padding-bottom:env(safe-area-inset-bottom)}
-	.t{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #4b443b}
+	.dock{position:fixed;inset:auto 0 0;background:var(--bar);color:var(--onbar);z-index:5;max-height:45vh;overflow:auto;padding-bottom:env(safe-area-inset-bottom)}
+	.t{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:9px 0;border-top:1px solid color-mix(in srgb,var(--onbar) 18%,transparent)}
 	.t>span{flex:1 1 180px}
-	.c{font:700 27px var(--head);font-variant-numeric:tabular-nums;min-width:80px}
-	.dock button,.dock .btn{background:#38322b;border-color:#38322b;color:#fff}
-	.ring{background:#c92a18;margin-inline:-16px;padding-inline:16px}
+	.c{font:600 27px var(--body);font-variant-numeric:tabular-nums;min-width:80px}
+	.dock button,.dock .btn{background:color-mix(in srgb,var(--onbar) 12%,transparent);border-color:transparent;color:var(--onbar)}
+	.ring{background:var(--act);color:var(--onact);margin-inline:-16px;padding-inline:16px}
 </style>

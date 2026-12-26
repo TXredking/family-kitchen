@@ -8,5 +8,5 @@
 
 <style>
 	form{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-top:24px}
-	button{min-height:110px;font:700 24px var(--head);background:var(--butter);color:var(--onb);border-color:var(--butter)}
+	button{min-height:110px;font:600 26px var(--head);background:var(--sel);color:var(--onsel);border-color:var(--sel)}
 </style>

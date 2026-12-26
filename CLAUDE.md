@@ -30,4 +30,4 @@ Family recipe app for a kitchen tablet. SvelteKit 3, Svelte 5, TypeScript, SQLit
 
 ## Design
 
-Large type and 44px targets, for wet hands at arm's length. Butter yellow, white and ink, with tomato red only for the main action and hands-on time. Colors are variables in `src/app.css`; both light and dark must work. Show a control only where it is needed. Must work at 390px wide with no sideways scroll.
+Large type and 44px targets, for wet hands at arm's length. Forest & Iron: parchment, charcoal and forest green, with oxide red only for the main action and hands-on time, and brass sparingly (step numbers, stars, focus). Spectral for headings, IBM Plex Sans for everything else, including cook-mode steps. Colors are role-named variables in `src/app.css` (`--act`, `--sel`, `--bar`, `--accent`); use those, never a raw hex in a component. Both light and dark must work. Texture stays an undertone (the faint grid in the header), never behind text you read. Show a control only where it is needed. Must work at 390px wide with no sideways scroll.

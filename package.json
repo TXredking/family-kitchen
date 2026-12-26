@@ -18,8 +18,8 @@
 		"backup": "node --env-file-if-exists=.env scripts/backup.mjs"
 	},
 	"devDependencies": {
-		"@fontsource-variable/hanken-grotesk": "^5.3.1",
-		"@fontsource/gabarito": "^5.3.1",
+		"@fontsource/ibm-plex-sans": "^6.0.0",
+		"@fontsource/spectral": "^6.0.0",
 		"@sveltejs/adapter-node": "^6.0.8",
 		"@sveltejs/kit": "^3.2.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",

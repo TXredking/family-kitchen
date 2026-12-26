@@ -29,10 +29,10 @@
 <Timers />
 
 <style>
-	header{background:var(--butter);color:var(--onb);padding:max(12px,env(safe-area-inset-top)) 0 12px}
-	header .btn{background:transparent;border-color:transparent;font-weight:700}
-	header .btn[aria-current=page]{background:#1f1b16;color:#fff}
-	header .push{background:#fff;color:#1f1b16}
+	header{background-color:var(--bar);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;color:var(--onbar);padding:max(12px,env(safe-area-inset-top)) 0 12px}
+	header .btn{background:transparent;border-color:transparent;color:var(--onbar);font-weight:500}
+	header .btn[aria-current=page]{background:var(--onbar);color:var(--bar);font-weight:600}
+	header .push{border-color:color-mix(in srgb,var(--onbar) 35%,transparent)}
 	main{padding-block:28px 48px}
 	@media(max-width:560px){header .btn{padding-inline:11px}header nav{gap:2px}}
 </style>

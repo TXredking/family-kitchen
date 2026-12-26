@@ -67,6 +67,6 @@
 </div>
 
 <style>
-	.mark{flex:0 0 28px;text-align:center;font-weight:700}.saved .mark{color:var(--ink)}.failed .mark{color:var(--red)}.waiting{opacity:.55}
+	.mark{flex:0 0 28px;text-align:center;font-weight:700}.saved .mark{color:var(--ink)}.failed .mark{color:var(--act)}.waiting{opacity:.55}
 	.list a{overflow-wrap:anywhere}
 </style>
